@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.json",
-  "compilerOptions": { "noEmit": true, "rootDir": "../..", "types": ["vite-plugin-glsl/ext", "node"] },
+  "compilerOptions": { "noEmit": true, "rootDir": "../..", "types": ["vite-plugin-glsl/ext", "vite/client", "node"] },
   "include": ["./**/*.ts", "./**/*.vue", "../../src/**/*.d.ts"]
 }

@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import vertexShader from '../glsl/particles-vertex.glsl?raw'
+import fragmentShader from '../glsl/particles-fragment.glsl?raw'
 import { attachGpuPathMotion, supportsGpuPathMotion } from './gpuPathMotion.js'
 import { resolveParticleField } from '@/lib-components/particles/fields.js'
 import { resolveParticleValue } from '@/lib-components/particles/parameters.js'
@@ -411,44 +413,11 @@ function particleMaterial(style: ResolvedStyle, pixelRatio: number): THREE.Shade
                 attenuationScale: { value: style.sizeAttenuation ? 300 : 1 },
             },
         ]),
-        vertexShader: `
-            attribute float particleSize;
-            attribute float particleOpacity;
-            varying vec3 vColor;
-            varying float vOpacity;
-            uniform float pixelRatio;
-            uniform float attenuationScale;
-            #include <fog_pars_vertex>
-            void main() {
-                vColor = color;
-                vOpacity = particleOpacity;
-                vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-                gl_Position = projectionMatrix * mvPosition;
-                float attenuation = attenuationScale > 1.0
-                    ? attenuationScale / max(0.001, -mvPosition.z)
-                    : 1.0;
-                gl_PointSize = max(1.0, particleSize * pixelRatio * attenuation);
-                #include <fog_vertex>
-            }
-        `,
-        fragmentShader: `
-            varying vec3 vColor;
-            varying float vOpacity;
-            #include <fog_pars_fragment>
-            void main() {
-                float distanceFromCenter = length(gl_PointCoord - vec2(0.5));
-                ${style.shape === 'square'
-                    ? 'float coverage = 1.0;'
-                    : style.shape === 'disc'
-                        ? 'float coverage = 1.0 - smoothstep(0.46, 0.5, distanceFromCenter);'
-                        : 'float coverage = 1.0 - smoothstep(0.12, 0.5, distanceFromCenter);'}
-                if (coverage <= 0.0) discard;
-                gl_FragColor = vec4(vColor, vOpacity * coverage);
-                #include <tonemapping_fragment>
-                #include <colorspace_fragment>
-                #include <fog_fragment>
-            }
-        `,
+        defines: style.shape === 'square'
+            ? { PARTICLE_SHAPE_SQUARE: 1 }
+            : style.shape === 'disc' ? { PARTICLE_SHAPE_DISC: 1 } : {},
+        vertexShader,
+        fragmentShader,
     })
 }
 

@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import vertexShader from './glsl/orbits-vertex.glsl?raw'
+import fragmentShader from './glsl/orbits-fragment.glsl?raw'
 import {
   particles, registerParticleBackend, resolveParticleField, resolveParticleValue,
   type CompiledParticleProgram, type ParticleBackend, type ParticleBackendContext, type ParticleContext,
@@ -116,43 +118,9 @@ export class WorkshopGpuOrbits implements ParticleBackend {
         { orbitTime: { value: 0 }, pixelRatio: { value: context.pixelRatio },
           ringPlane: { value: new THREE.Vector3(height, Math.sin(tilt), Math.cos(tilt)) } },
       ]),
-      vertexShader: `
-        attribute vec4 orbitData;
-        attribute float particleSize;
-        attribute float particleOpacity;
-        uniform float orbitTime;
-        uniform float pixelRatio;
-        uniform vec3 ringPlane;
-        varying vec3 vColor;
-        varying float vOpacity;
-        #include <fog_pars_vertex>
-        void main() {
-          float angle = orbitData.y + orbitTime * orbitData.z;
-          float z = orbitData.x * sin(angle);
-          vec3 pos = vec3(orbitData.x * cos(angle), ringPlane.x + z * ringPlane.y + orbitData.w, z * ringPlane.z);
-          vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
-          gl_Position = projectionMatrix * mvPosition;
-          gl_PointSize = max(1.0, particleSize * pixelRatio * 300.0 / max(0.001, -mvPosition.z));
-          vColor = color;
-          vOpacity = particleOpacity;
-          #include <fog_vertex>
-        }
-      `,
+      vertexShader,
       // Same output contract as the built-in particles, including selected bloom.
-      fragmentShader: `
-        varying vec3 vColor;
-        varying float vOpacity;
-        #include <fog_pars_fragment>
-        void main() {
-          float radius = length(gl_PointCoord - vec2(0.5));
-          float coverage = 1.0 - smoothstep(0.12, 0.5, radius);
-          if (coverage <= 0.0) discard;
-          gl_FragColor = vec4(vColor, vOpacity * coverage);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-          #include <fog_fragment>
-        }
-      `,
+      fragmentShader,
     })
     const points = new THREE.Points(this.geometry, this.material)
     points.userData.vxParticleAdapter = 'gpu-path'
