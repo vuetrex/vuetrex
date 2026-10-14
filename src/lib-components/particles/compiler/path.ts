@@ -40,6 +40,19 @@ export class LinearParticlePath implements ParticleMotionPath {
         return this.points[index + 1].clone().sub(this.points[index]).normalize()
     }
 
+    birthSegment(progress: number, speed: number) {
+        const distance = THREE.MathUtils.clamp(progress, 0, 1) * this.getLength()
+        if (this.points.length < 2) return { position: this.getPointAt(0), tangent: new THREE.Vector3(1, 0, 0), remaining: 0 }
+        let index = this.segmentAt(distance)
+        // A reverse birth exactly at a corner belongs to the preceding segment.
+        if (speed < 0 && index > 0 && distance === this.distances[index]) index--
+        return {
+            position: this.getPointAt(progress),
+            tangent: this.points[index + 1].clone().sub(this.points[index]).normalize(),
+            remaining: speed < 0 ? distance - this.distances[index] : this.distances[index + 1] - distance,
+        }
+    }
+
     private segmentAt(distance: number): number {
         let low = 0
         let high = this.points.length - 2

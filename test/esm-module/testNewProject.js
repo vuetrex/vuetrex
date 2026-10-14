@@ -66,7 +66,7 @@ try {
     ].join('\n'))
 
     await writeFile(join(projectRoot, 'consumer.ts'), [
-        "import { composer, Vuetrex, VxStylesheet, VxStyleSheet, defineVxStyleSheet, finishes, useCanvasTexture, GroupNode, Row, Stack, Ring, Layer, Panel, Spacer, MeshNode, Box, Cylinder, Wedge, InstanceNode, GeometryNode, gridLayout, type VuetrexProps, type VuetrexEvents, type VxSettings, type VxMaterialBinding, type VxEnvironmentProps, type VxCameraProps, type VxFloorProps, type VxSceneError, type ConnectorHandle, type ConnectorPortDeclarationRecord, type ConnectorHostProps, type VxGroupProps, type VxRingProps, type VxPanelProps, type VxMeshProps, type VxInstanceProps, type VxGeometryProps, type Layout } from '@exceeder/vuetrex'",
+        "import { particles, composer, Vuetrex, VxStylesheet, VxStyleSheet, defineVxStyleSheet, finishes, useCanvasTexture, GroupNode, Row, Stack, Ring, Layer, Panel, Spacer, MeshNode, Box, Cylinder, Wedge, InstanceNode, GeometryNode, gridLayout, type VuetrexProps, type VuetrexEvents, type VxSettings, type VxMaterialBinding, type VxEnvironmentProps, type VxCameraProps, type VxFloorProps, type VxSceneError, type ConnectorHandle, type ConnectorPortDeclarationRecord, type ConnectorHostProps, type VxGroupProps, type VxRingProps, type VxPanelProps, type VxMeshProps, type VxInstanceProps, type VxGeometryProps, type Layout } from '@exceeder/vuetrex'",
         "import { Pass } from 'three/examples/jsm/postprocessing/Pass.js'",
         "const postprocessing = composer().bloom({ strength: 0.4 }).grading().pass('custom', () => new Pass(), 'display').build()",
         "// @ts-expect-error fluent chains retain option types",
@@ -74,6 +74,10 @@ try {
         "// @ts-expect-error removed effects are not part of the public API",
         "composer({ depthOfField: true })",
         "void postprocessing",
+        "const sparks = particles.path([[0, 0, 0], [0, 4, 0]], { interpolation: 'linear' }).motion({ lifetime: particles.param('life', 4), travel: 'segment', speed: -1 }).appearance({ shape: 'glow' })",
+        "void sparks",
+        "// @ts-expect-error travel is typed",
+        "particles.path([]).motion({ travel: 'invalid' })",
         "import { sceneElements } from './src/elements.config.js'",
         "import { CustomBrick } from './src/CustomBrick.js'",
         "// @ts-expect-error missing declared custom tag",

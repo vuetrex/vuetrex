@@ -143,7 +143,7 @@ export interface ParticleAppearanceOptions<Item = unknown> extends ParticleNodeO
     color?: ParticleField<ParticleColor, Item>
     size?: ParticleField<number, Item>
     opacity?: ParticleField<number, Item>
-    shape?: ParticleValue<'soft-disc' | 'disc' | 'square'>
+    shape?: ParticleValue<'soft-disc' | 'disc' | 'square' | 'glow'>
     blending?: ParticleValue<'normal' | 'additive'>
     depthWrite?: ParticleValue<boolean>
     sizeAttenuation?: ParticleValue<boolean>
@@ -158,6 +158,10 @@ export interface ParticleOrbitOptions<Item = unknown> {
 export interface ParticleMotionOptions<Item = unknown> extends ParticleNodeOptions {
     /** World units per second along a path. */
     speed?: ParticleField<number, Item>
+    /** Positive finite seconds per repeating life; omission disables aging. */
+    lifetime?: ParticleField<number, Item>
+    /** Segment travel requires a linear path and lifetime. */
+    travel?: ParticleValue<'path' | 'segment'>
     velocity?: ParticleField<ParticleVector3Like, Item>
     /** Deterministic wandering amplitude in world units. */
     turbulence?: ParticleField<number, Item>

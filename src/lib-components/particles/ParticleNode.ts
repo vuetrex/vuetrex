@@ -162,8 +162,8 @@ export class ParticleNode extends Node {
             const parameters = this.state.parameters
             const parent = this.nearestAncestorObject()
             if (this.group.parent !== parent) parent.add(this.group)
-            this.disposeBackend()
             if (!graph) {
+                this.disposeBackend()
                 this.compiledBounds.value = new THREE.Box3()
                 this.emitterCount = 0
                 this.realizationRevision.value++
@@ -173,11 +173,16 @@ export class ParticleNode extends Node {
 
             const program = compileParticles(graph, parameters)
             this.emitterCount = program.emitters.length
-            this.backend = createParticleBackend(program, {
+            const context = {
                 parameters,
                 pixelRatio: typeof window === 'undefined' ? 1 : window.devicePixelRatio,
-                resolveTarget: target => this.resolveTarget(target),
-            })
+                resolveTarget: (target: ParticleTarget) => this.resolveTarget(target),
+            }
+            if (!this.backend?.reconcile?.(program, context)) {
+                const backend = createParticleBackend(program, context)
+                this.disposeBackend()
+                this.backend = backend
+            }
             this.group.add(this.backend.object)
             this.compiledBounds.value = this.backend.localBounds()
             this.realizationRevision.value++

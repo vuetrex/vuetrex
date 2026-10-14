@@ -557,3 +557,98 @@ describe('connector host and runtime', () => {
         }
     })
 })
+
+
+describe('connector particle lifetime ownership', () => {
+    const flow = (speed = 1, lifetime = 2, count = 4) => connectors.edge('a', 'b', { key: 'aging' })
+        .flow(route => particles.path(route.points, { count }).motion({ speed, lifetime }).appearance({ shape: 'glow' }))
+    const empty = () => compileConnectors(connectors.edges([], { from: () => 'a', to: () => 'b' }))
+
+    it('keeps GPU resources for numeric updates and drains removed records with one subscription', () => {
+        const { controller, addEndpoint, scene, frameCallbacks, stopFrame, onEachFrame } = makeHarness()
+        addEndpoint('a', new THREE.Vector3()); addEndpoint('b', new THREE.Vector3(4, 0, 0))
+        controller.reconcile('owner', compileConnectors(flow()))
+        const object = scene.getObjectByName('vx-connector-particles-owner-aging')!
+        const points = object.children[0] as THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>
+        const texture = points.material.uniforms.pathMotionTexture.value
+        const disposeTexture = vi.spyOn(texture, 'dispose')
+        const disposeGeometry = vi.spyOn(points.geometry, 'dispose')
+        const disposeMaterial = vi.spyOn(points.material, 'dispose')
+        controller.reconcile('owner', compileConnectors(flow(-1, 3)))
+        expect(scene.getObjectByName(object.name)).toBe(object)
+        expect(points.material.uniforms.pathMotionTexture.value).toBe(texture)
+        expect(disposeTexture).not.toHaveBeenCalled()
+        frameCallbacks[0](0, 0); frameCallbacks[0](250, 1)
+        controller.reconcile('owner', empty())
+        expect(object.parent).not.toBeNull()
+        expect(points.userData.vxConnectorOwner).toBeUndefined()
+        expect(controller.hitAt(points, 0)).toBeUndefined()
+        expect(stopFrame).not.toHaveBeenCalled()
+        expect(onEachFrame).toHaveBeenCalledOnce()
+        frameCallbacks[0](4000, 2)
+        expect(object.parent).toBeNull()
+        expect(disposeTexture).toHaveBeenCalledOnce()
+        expect(disposeGeometry).toHaveBeenCalledOnce()
+        expect(disposeMaterial).toHaveBeenCalledOnce()
+        expect(stopFrame).toHaveBeenCalledOnce()
+        controller.clear()
+        expect(disposeGeometry).toHaveBeenCalledOnce()
+    })
+
+    it('disposes retirement before reintroducing the same key and immediately on owner removal', () => {
+        const { controller, addEndpoint, scene, frameCallbacks, stopFrame } = makeHarness()
+        addEndpoint('a', new THREE.Vector3()); addEndpoint('b', new THREE.Vector3(4, 0, 0))
+        controller.reconcile('owner', compileConnectors(flow()))
+        const object = scene.getObjectByName('vx-connector-particles-owner-aging')!
+        const points = object.children[0] as THREE.Points
+        const dispose = vi.spyOn(points.geometry, 'dispose')
+        frameCallbacks[0](0, 0); frameCallbacks[0](250, 1)
+        controller.reconcile('owner', empty())
+        controller.reconcile('owner', compileConnectors(flow()))
+        expect(dispose).toHaveBeenCalledOnce()
+        const replacement = scene.getObjectByName(object.name)!.children[0] as THREE.Points
+        const disposeReplacement = vi.spyOn(replacement.geometry, 'dispose')
+        controller.reconcile('owner', empty())
+        controller.removeOwner('owner')
+        expect(disposeReplacement).toHaveBeenCalledOnce()
+        expect(stopFrame).toHaveBeenCalledOnce()
+        controller.clear()
+    })
+
+    it('replaces changed capacity immediately without retirement', () => {
+        const { controller, addEndpoint, scene } = makeHarness()
+        addEndpoint('a', new THREE.Vector3()); addEndpoint('b', new THREE.Vector3(4, 0, 0))
+        controller.reconcile('owner', compileConnectors(flow()))
+        const object = scene.getObjectByName('vx-connector-particles-owner-aging')!
+        const dispose = vi.spyOn((object.children[0] as THREE.Points).geometry, 'dispose')
+        controller.reconcile('owner', compileConnectors(flow(1, 2, 8)))
+        expect(dispose).toHaveBeenCalledOnce()
+        expect(object.parent).toBeNull()
+        controller.clear()
+    })
+})
+
+
+describe('retiring CPU connector picking', () => {
+    it('keeps current lives visible while disabling raycasts on removed output', () => {
+        const { controller, addEndpoint, scene, frameCallbacks } = makeHarness()
+        addEndpoint('a', new THREE.Vector3()); addEndpoint('b', new THREE.Vector3(4, 0, 0))
+        const source = connectors.edge('a', 'b', { key: 'cpu' }).flow(route =>
+            particles.path(route.points, { count: 4 }).motion({ lifetime: 2 }).simulate({ backend: 'cpu' }))
+        controller.reconcile('owner', compileConnectors(source))
+        frameCallbacks[0](0, 0); frameCallbacks[0](250, 1)
+        const object = scene.getObjectByName('vx-connector-particles-owner-cpu')!
+        const points = object.children[0] as THREE.Points
+        scene.updateMatrixWorld(true)
+        const position = new THREE.Vector3().fromBufferAttribute(points.geometry.getAttribute('position'), 0)
+        const ray = new THREE.Raycaster(position.clone().add(new THREE.Vector3(0, 0, 10)), new THREE.Vector3(0, 0, -1))
+        expect(ray.intersectObject(points).length).toBeGreaterThan(0)
+        controller.reconcile('owner', compileConnectors(connectors.edges([], { from: () => 'a', to: () => 'b' })))
+        expect(object.parent).not.toBeNull()
+        expect(ray.intersectObject(points)).toEqual([])
+        const before = [...points.geometry.getAttribute('position').array]
+        frameCallbacks[0](500, 2)
+        expect([...points.geometry.getAttribute('position').array]).not.toEqual(before)
+        controller.clear()
+    })
+})

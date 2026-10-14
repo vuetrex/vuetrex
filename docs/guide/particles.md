@@ -97,6 +97,32 @@ the route; a small nonzero spread adds sparkle around it. TabA uses this graph A
 For particle-only connections, set `.stroke({ opacity: 0, markerEnd: false })`; a fully transparent stroke allocates
 no mesh and cannot occlude particles.
 
+## Optional lifetimes and glow
+
+Continuous flow keeps constant size and opacity by default. Add a positive finite `lifetime` in seconds to repeat
+fade/shrink cycles from stable birth positions. Lifetimes can be constants, parameters, or per-particle fields.
+Slots begin staggered in steady state; `count` is fixed capacity, and renewal rate is the sum of `1 / lifetime`.
+
+```ts
+const sparks = particles.path(route.points, { count: 240, interpolation: 'linear', spread: 0.035 })
+  .motion({ speed: 0.5, lifetime: 8, travel: 'segment' })
+  .appearance({ shape: 'glow', size: 0.06, color: 0xa0ffff })
+```
+
+Omit `travel` for full-route motion with wrapping. `travel: 'segment'` requires a linear path and a lifetime: each slot
+moves from its birth position toward its segment endpoint, then stays hidden until its next birth. Negative speed
+travels toward the upstream endpoint; vertical segments behave the same way. Hidden particles cannot be picked.
+`shape: 'glow'` adds a bright core and soft halo independently of lifetime or travel.
+
+Clouds support lifetimes too. Each birth resets velocity and force simulation to the slot's stable birth state.
+Large clock jumps restart at the latest birth and integrate its remaining age within a bounded step budget.
+Connector automatic GPU motion supports lifetime and segment travel; frames still update only the clock uniform.
+Numeric speed/lifetime updates keep existing buffers and routes when capacity and other descriptors stay compatible.
+
+Removing a lifetime-enabled connector flow while its host remains mounted stops new births and lets current lives
+finish on the frozen route. Draining output cannot be picked and does not affect layout bounds. Reintroducing its key,
+replacing the record, or unmounting its owner disposes old resources immediately.
+
 ## Clouds around scene objects
 
 A cloud target can be a local `[x, y, z]` position or the ID of another Vuetrex node. Named targets are resolved every
@@ -141,7 +167,7 @@ const orbiting = particles.cloud('gateway', { count: 260, radius: 1.2 })
 ```
 
 For standalone `<vx-particles>`, `auto` selects the built-in CPU backend. Connector `.flow()` output automatically
-uses GPU-evaluated motion for linear paths with speed and spread. A static route texture preserves full XYZ segments,
+uses GPU-evaluated motion for linear paths with speed, spread, and optional lifetime/segment travel. A static route texture preserves full XYZ segments,
 constant travel speed, sharp corners, closed paths, and wrapping; frames update only a clock uniform. Appearance fields,
 fog, and selected bloom are retained. Picking evaluates current positions on demand, and bounds conservatively cover
 the entire path plus spread.
@@ -168,7 +194,10 @@ const largeMetricField = source.simulate({ backend: 'fbo' })
 ```
 
 A backend owns one Three.js `object`, implements `update()`, reports local bounds and particle hits, and disposes its
-GPU resources. The built-in backend includes the connector path optimization above; `cpu` remains the only built-in
+GPU resources. Custom backends must implement authored `lifetime`, `travel`, and `glow` descriptors or report unsupported
+behavior. They can implement `reconcile(program, context)` for compatible in-place updates and `retire(timeSeconds)`
+to stop births and return the final death time; without retirement support, removed output is disposed immediately.
+The built-in backend includes the connector path optimization above; `cpu` remains the only built-in
 explicit backend name; requesting an unregistered backend fails with an actionable error rather
 than silently falling back.
 

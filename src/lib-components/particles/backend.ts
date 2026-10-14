@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { validateParticleProgram } from './compiler/validation.js'
 import { resolveParticleValue } from '@/lib-components/particles/parameters.js'
 import { CpuParticleBackend } from '@/lib-components/particles/compiler/cpuBackend.js'
 import type {
@@ -13,6 +14,10 @@ export interface ParticleBackend {
     update(timeSeconds: number, deltaSeconds: number): void
     localBounds(target?: THREE.Box3): THREE.Box3
     particleHitAt(index: number, object?: THREE.Object3D): ParticleHit | undefined
+    /** Optional in-place numeric update; false requests replacement. */
+    reconcile?(program: CompiledParticleProgram, context: ParticleBackendContext): boolean
+    /** Stop births; return the final death time, or undefined for immediate disposal. */
+    retire?(timeSeconds: number): number | undefined
     dispose(): void
 }
 
@@ -41,6 +46,7 @@ export function createParticleBackend(
     context: ParticleBackendContext,
     options: { readonly gpuPaths?: boolean } = {},
 ): ParticleBackend {
+    validateParticleProgram(program, context.parameters)
     const requested = new Set(program.emitters.map(emitter =>
         resolveParticleValue(emitter.simulation.backend, context.parameters) ?? 'auto',
     ).filter(name => name !== 'auto'))

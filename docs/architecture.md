@@ -152,7 +152,9 @@ encode application metrics.
 groups compatible appearances into soft point-shader batches and updates path, cloud, turbulence, orbit, and basic
 force motion from the stage clock. Connector auto mode additionally accelerates eligible linear path emitters in
 GLSL using a static cumulative-distance route texture and per-particle phase, speed, and spread. Its frame update
-changes only a clock uniform; conservative route bounds and on-demand CPU picking avoid per-frame position uploads.
+changes only a clock uniform. Optional per-slot lifetimes reset motion, fade opacity, and shrink size; linear segment
+travel uses static birth positions and tangents and hides particles at endpoints. Numeric speed/lifetime updates retain
+slot buffers and routes. Conservative route bounds and on-demand CPU picking avoid per-frame position uploads.
 GPU textures belong to the batch, and selected-bloom materials borrow its motion uniforms. Unsupported effects and
 explicit CPU/custom backend selections retain their existing execution path. Named cloud targets resolve through semantic node IDs on every frame. A registered
 backend owns its Three.js object, time stepping, hit mapping, bounds, and disposal; this is the extension boundary for
@@ -189,7 +191,8 @@ owner. Named connector appearances and template props supply defaults beneath ex
 `stage.connections` exposes immutable records by `(scope, key)` and port descriptions by `(node ID, name)`.
 
 Endpoint changes reroute only dependent records. Stable-key reorder preserves resolved path identity and backend
-objects. Static stroke graphs register no frame callback; the particle bridge subscribes only while flow output exists.
+objects. Static stroke graphs register no frame callback; the particle bridge subscribes only while active or retiring flow output exists. Removing lifetime-enabled flows
+stops births and drains their current lives on frozen routes; owner removal and record replacement dispose immediately.
 Connector output is tagged for owner-level picking without creating one semantic `Node` per edge.
 
 ### Material & Interaction (`styling/`, `nodes/material.ts`)

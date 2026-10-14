@@ -143,3 +143,26 @@ describe('ParticleNode', () => {
         expect(node.group.parent).toBeNull()
     })
 })
+
+
+describe('ParticleNode numeric lifetime updates', () => {
+    it('retains the mounted object and disposes resources once on unmount', async () => {
+        const { node, animation, removeAnimation } = fixture()
+        const source = (speed: number, lifetime: number) => particles.path([[0, 0, 0], [0, 4, 0]], {
+            count: 4, interpolation: 'linear',
+        }).motion({ speed, lifetime }).appearance({ shape: 'glow' })
+        node.setStateValue('graph', source(1, 2))
+        node.syncWithThree(); await flush()
+        const points = pointObject(node)
+        const disposeGeometry = vi.spyOn(points.geometry, 'dispose')
+        const disposeMaterial = vi.spyOn(points.material, 'dispose')
+        animation()?.(0, 0); animation()?.(500, 1)
+        node.setStateValue('graph', source(-1, 3)); await flush()
+        expect(pointObject(node)).toBe(points)
+        expect(disposeGeometry).not.toHaveBeenCalled()
+        node.onRemoved(); node.onRemoved()
+        expect(disposeGeometry).toHaveBeenCalledOnce()
+        expect(disposeMaterial).toHaveBeenCalledOnce()
+        expect(removeAnimation).toHaveBeenCalledOnce()
+    })
+})

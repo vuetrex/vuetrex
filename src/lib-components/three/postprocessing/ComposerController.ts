@@ -409,9 +409,8 @@ export class ComposerController {
                 particleMask.uniforms = { ...source.uniforms }
                 particleMask.uniforms.vxBloomGain = { value: gain }
                 particleMask.uniforms.vxBloomThreshold = { value: threshold }
+                particleMask.defines = { ...source.defines, VX_PARTICLE_BLOOM: 1 }
                 particleMask.fragmentShader = `uniform float vxBloomGain; uniform float vxBloomThreshold;\n${source.fragmentShader}`
-                    .replace('gl_FragColor = vec4(vColor, vOpacity * coverage);',
-                        'float vxLuminance = dot(vColor, vec3(0.2126, 0.7152, 0.0722)); gl_FragColor = vec4(vxLuminance >= vxBloomThreshold ? vColor * vxBloomGain : vec3(0.0), vOpacity * coverage);')
                     .replace('#include <tonemapping_fragment>', '')
                     .replace('#include <colorspace_fragment>', '')
                     .replace('#include <fog_fragment>', '')

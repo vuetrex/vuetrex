@@ -20,6 +20,7 @@ interface FlowEntry {
 interface OwnerFlowState {
     readonly group: THREE.Group
     readonly entries: Map<string, FlowEntry>
+    readonly retiring: Map<string, { entry: FlowEntry; death: number }>
 }
 
 interface ObjectEntry {
@@ -39,24 +40,31 @@ export class ParticleBridge {
     constructor(private readonly stage: VuetrexStage) {}
 
     reconcile(ownerId: string, records: readonly ConnectorFlowRecord[], parameters: ConnectorParameterValues = {}): void {
-        if (!records.length) {
-            this.removeOwner(ownerId)
-            return
-        }
         let owner = this.owners.get(ownerId)
+        if (!owner && !records.length) return
         if (!owner) {
             const group = new THREE.Group()
             group.name = `vx-connector-particles-${ownerId}`
             group.userData.vxConnectorOutput = true
             stageScene(this.stage).add(group)
-            owner = { group, entries: new Map() }
+            owner = { group, entries: new Map(), retiring: new Map() }
             this.owners.set(ownerId, owner)
         }
 
         const nextIds = new Set(records.map(record => record.id))
         for (const [entryId, entry] of owner.entries) {
             if (nextIds.has(entryId)) continue
-            this.removeEntry(entry)
+            const death = entry.backend.retire?.(this.elapsedSeconds)
+            if (death !== undefined && death > this.elapsedSeconds) {
+                entry.backend.object.traverse(object => {
+                    object.userData.vxConnectorOwner = undefined
+                    object.userData.vxDisabled = true
+                    // Retired output must not intercept rays, including custom backends.
+                    object.raycast = () => {}
+                    this.entryByObject.delete(object)
+                })
+                owner.retiring.set(entryId, { entry, death })
+            } else this.removeEntry(entry)
             owner.entries.delete(entryId)
         }
         for (const record of [...records].sort((a, b) => a.id.localeCompare(b.id))) {
@@ -66,9 +74,13 @@ export class ParticleBridge {
             const signature = `${record.signature}:${particleGraphSignature(record.source)}:${stableValue(parameters)}:${record.interactive}`
             const current = owner.entries.get(record.id)
             if (current?.signature === signature) continue
-            if (current) this.removeEntry(current)
+            const retired = owner.retiring.get(record.id)
+            if (retired) {
+                this.removeEntry(retired.entry)
+                owner.retiring.delete(record.id)
+            }
 
-            const compiled = compileParticles(record.source)
+            const compiled = compileParticles(record.source, parameters)
             // Routes have already been shaped by the connector resolver. Do
             // not smooth their corners again unless the author requests it.
             const program = Object.freeze({
@@ -80,11 +92,19 @@ export class ParticleBridge {
                     })
                     : emitter)),
             })
-            const backend = createParticleBackend(program, {
+            const context = {
                 parameters,
                 pixelRatio: typeof window === 'undefined' ? 1 : window.devicePixelRatio,
-                resolveTarget: target => this.resolveTarget(target),
-            }, { gpuPaths: true })
+                resolveTarget: (target: ParticleTarget) => this.resolveTarget(target),
+            }
+            if (current && current.record.signature === record.signature && current.record.interactive === record.interactive
+                && current.backend.reconcile?.(program, context)) {
+                owner.entries.set(record.id, { ...current, signature, record })
+                continue
+            }
+            const backend = createParticleBackend(program, context, { gpuPaths: true })
+            backend.update(this.elapsedSeconds, 0)
+            if (current) this.removeEntry(current)
             backend.object.name = `vx-connector-particles-${ownerId}-${record.key}`
             backend.object.userData.vxConnectorOutput = true
             backend.object.traverse(object => {
@@ -97,6 +117,10 @@ export class ParticleBridge {
             owner.entries.set(record.id, { signature, record, backend, emitterCount: program.emitters.length })
             this.rebuilds++
         }
+        if (!owner.entries.size && !owner.retiring.size) {
+            owner.group.removeFromParent()
+            this.owners.delete(ownerId)
+        }
         this.syncAnimation()
     }
 
@@ -105,6 +129,8 @@ export class ParticleBridge {
         if (!owner) return
         for (const entry of owner.entries.values()) this.removeEntry(entry)
         owner.entries.clear()
+        for (const retired of owner.retiring.values()) this.removeEntry(retired.entry)
+        owner.retiring.clear()
         owner.group.removeFromParent()
         this.owners.delete(ownerId)
         this.syncAnimation()
@@ -152,7 +178,7 @@ export class ParticleBridge {
     }
 
     private syncAnimation(): void {
-        const hasEntries = [...this.owners.values()].some(owner => owner.entries.size > 0)
+        const hasEntries = [...this.owners.values()].some(owner => owner.entries.size > 0 || owner.retiring.size > 0)
         if (hasEntries && !this.stopAnimation) {
             const subscribe = typeof this.stage.onEachFrame === 'function'
                 ? this.stage.onEachFrame.bind(this.stage)
@@ -163,7 +189,20 @@ export class ParticleBridge {
                 this.elapsedSeconds += delta
                 for (const owner of this.owners.values()) {
                     for (const entry of owner.entries.values()) entry.backend.update(this.elapsedSeconds, delta)
+                    for (const [id, retired] of owner.retiring) {
+                        if (this.elapsedSeconds >= retired.death) {
+                            this.removeEntry(retired.entry)
+                            owner.retiring.delete(id)
+                        } else retired.entry.backend.update(this.elapsedSeconds, delta)
+                    }
                 }
+                for (const [id, owner] of this.owners) {
+                    if (!owner.entries.size && !owner.retiring.size) {
+                        owner.group.removeFromParent()
+                        this.owners.delete(id)
+                    }
+                }
+                this.syncAnimation()
             }) ?? (() => {})
         } else if (!hasEntries && this.stopAnimation) {
             this.stopAnimation()

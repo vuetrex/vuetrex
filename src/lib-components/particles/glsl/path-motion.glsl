@@ -1,5 +1,10 @@
 attribute vec4 pathMotion;
-uniform float pathMotionTime;
+attribute vec4 segmentBirth;
+attribute vec3 segmentTangent;
+uniform bool segmentTravel;
+float segmentVisible() {
+    return !segmentTravel || abs(pathMotion.y) * particleAge() < segmentBirth.w ? 1.0 : 0.0;
+}
 uniform sampler2D pathMotionTexture;
 uniform vec2 pathMotionTextureSize;
 uniform float pathMotionCount;
@@ -9,8 +14,9 @@ vec4 pathMotionVertex(float index) {
     return texture2D(pathMotionTexture, (pixel + 0.5) / pathMotionTextureSize);
 }
 vec3 pathMotionPosition() {
+    if (segmentTravel) return segmentBirth.xyz + segmentTangent * pathMotion.y * particleAge();
     if (pathMotionLength <= 0.0) return pathMotionVertex(0.0).xyz;
-    float distance = fract(pathMotion.x + pathMotionTime * pathMotion.y / pathMotionLength) * pathMotionLength;
+    float distance = fract(pathMotion.x + particleAge() * pathMotion.y / pathMotionLength) * pathMotionLength;
     float low = 0.0;
     float high = pathMotionCount - 2.0;
     // At most 65536 vertices; binary search preserves exact segment boundaries.

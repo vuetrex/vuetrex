@@ -5,7 +5,7 @@ description: A small extension that restores aging, segment travel, and glowing 
 
 # Optional particle lifetimes
 
-Status: proposal. These options are not implemented yet.
+Status: implemented. The built-in CPU and automatic connector GPU backends support these options.
 
 Keep continuous route flow as the default. Restore the useful old behavior through three options on existing operators:
 
@@ -61,4 +61,4 @@ Retired batches cannot be picked or affect layout bounds. Reintroducing the same
 
 This restores fading, shrinking, glowing cores, segment-local travel, and bounded draining. It deliberately does not reproduce frame-dependent spawning, old size constants, or the shared legacy ring buffer.
 
-Implement in two small steps: lifetime/glow with full-route travel first, then segment travel and connector retirement. Verify defaults are unchanged; functional/fluent equivalence; deterministic age and reverse/vertical motion; CPU/GPU image parity at births, deaths, and endpoints; hidden-particle picking; bloom opacity; stable buffers under numeric updates; and disposal on retirement, replacement, and unmount.
+The implementation includes lifetime/glow, full-route and segment travel, and connector retirement. Verification covers defaults are unchanged; functional/fluent equivalence; deterministic age and reverse/vertical motion; CPU/GPU image parity at births, deaths, and endpoints; hidden-particle picking; bloom opacity; stable buffers under numeric updates; and disposal on retirement, replacement, and unmount.

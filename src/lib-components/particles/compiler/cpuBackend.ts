@@ -1,4 +1,7 @@
 import * as THREE from 'three'
+import { createParticleNode, particleGraphSignature } from '../graph.js'
+import { particleLife } from './lifetime.js'
+import { validateLifetime, validateParticleProgram } from './validation.js'
 import vertexShader from '../glsl/particles-vertex.glsl?raw'
 import fragmentShader from '../glsl/particles-fragment.glsl?raw'
 import { attachGpuPathMotion, supportsGpuPathMotion } from './gpuPathMotion.js'
@@ -36,6 +39,8 @@ interface RuntimeParticle {
     readonly hit: ParticleHit
     readonly context: ParticleContext<any>
     readonly emitter: CompiledParticleEmitter
+    readonly lifetime?: number
+    readonly segment?: ReturnType<LinearParticlePath['birthSegment']>
     readonly phase: number
     readonly path?: ParticleMotionPath
     readonly pathLength: number
@@ -50,6 +55,7 @@ interface RuntimeParticle {
     readonly forces: readonly RuntimeForce[]
     readonly drag: number
     readonly maxDelta: number
+    simulationTime?: number
     readonly simulationActive: boolean
     readonly batch: RuntimeBatch
     readonly batchIndex: number
@@ -60,12 +66,13 @@ interface RuntimeBatch {
     readonly points: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>
     readonly positions: Float32Array
     readonly hits: ParticleHit[]
+    readonly particles: RuntimeParticle[]
     count: number
     gpuMotion?: ReturnType<typeof attachGpuPathMotion>
 }
 
 interface ResolvedStyle {
-    readonly shape: 'soft-disc' | 'disc' | 'square'
+    readonly shape: 'soft-disc' | 'disc' | 'square' | 'glow'
     readonly blending: 'normal' | 'additive'
     readonly depthWrite: boolean
     readonly sizeAttenuation: boolean
@@ -86,14 +93,19 @@ export class CpuParticleBackend implements ParticleBackend {
     private readonly batchByObject = new WeakMap<THREE.Object3D, RuntimeBatch>()
     private readonly bounds = new THREE.Box3()
     private lastTime?: number
+    private retiredAt?: number
+    private realizationSignature: string
 
     constructor(
-        private readonly program: CompiledParticleProgram,
-        private readonly backendContext: ParticleBackendContext,
+        private program: CompiledParticleProgram,
+        private backendContext: ParticleBackendContext,
         private readonly gpuPaths = false,
     ) {
+        validateParticleProgram(program, backendContext.parameters)
+        this.realizationSignature = numericUpdateSignature(program, backendContext)
         this.object.name = gpuPaths ? 'vx-particle-backend-auto' : 'vx-particle-backend-cpu'
-        this.build()
+        try { this.build() }
+        catch (error) { this.dispose(); throw error }
         this.particleCount = this.particles.length
         this.update(0, 0)
     }
@@ -107,6 +119,7 @@ export class CpuParticleBackend implements ParticleBackend {
                 batch.gpuMotion.update(timeSeconds)
                 continue
             }
+            batch.points.geometry.attributes.particleLife.needsUpdate = true
             batch.points.geometry.attributes.position.needsUpdate = true
             batch.points.geometry.computeBoundingSphere()
         }
@@ -114,6 +127,7 @@ export class CpuParticleBackend implements ParticleBackend {
 
     localBounds(target = new THREE.Box3()): THREE.Box3 {
         target.makeEmpty()
+        if (this.retiredAt !== undefined) return target
         const point = new THREE.Vector3()
         for (const batch of this.batches) {
             if (batch.gpuMotion) {
@@ -121,6 +135,7 @@ export class CpuParticleBackend implements ParticleBackend {
                 continue
             }
             for (let index = 0; index < batch.count; index++) {
+                if (!this.visible(batch.particles[index], this.lastTime ?? 0)) continue
                 point.fromArray(batch.positions, index * 3)
                 target.expandByPoint(point)
             }
@@ -130,7 +145,78 @@ export class CpuParticleBackend implements ParticleBackend {
 
     particleHitAt(index: number, object?: THREE.Object3D): ParticleHit | undefined {
         const batch = object ? this.batchByObject.get(object) : this.batches[0]
-        return batch?.hits[index]
+        if (!batch) return undefined
+        const particle = batch.particles[index]
+        return particle && this.visible(particle, this.lastTime ?? 0) ? batch.hits[index] : undefined
+    }
+
+    reconcile(program: CompiledParticleProgram, context: ParticleBackendContext): boolean {
+        const signature = numericUpdateSignature(program, context)
+        if (this.retiredAt !== undefined || this.realizationSignature !== signature) return false
+        validateParticleProgram(program, context.parameters)
+        const counts = program.emitters.map(emitter => resolveCount(emitter, context))
+        const allocatedCounts = this.program.emitters.map(() => 0)
+        for (const particle of this.particles) allocatedCounts[particle.emitter.emitterIndex]++
+        if (counts.some((count, index) => count !== allocatedCounts[index])) return false
+        // Validate and resolve new slots before mutating the live realization.
+        const plans = this.batches.map(batch => ({ batch, particles: batch.particles.map(previous => {
+            const emitter = program.emitters[previous.emitter.emitterIndex]
+            const particle = this.createParticle(emitter, previous.context.index, counts[emitter.emitterIndex], batch,
+                previous.path, previous.batchIndex, context)
+            if (particle.lifetime === previous.lifetime) {
+                particle.simulationOffset.copy(previous.simulationOffset)
+                particle.simulationVelocity.copy(previous.simulationVelocity)
+                particle.simulationTime = previous.simulationTime
+            }
+            return particle
+        }) }))
+        this.program = program
+        this.backendContext = context
+        this.realizationSignature = signature
+        this.particles.length = 0
+        this.cpuParticles.length = 0
+        for (const { batch, particles } of plans) {
+            particles.forEach((particle, index) => {
+                batch.particles[index] = particle
+                batch.hits[index] = particle.hit
+                writeAppearance(batch, index, particle.emitter.appearance, particle.context, context)
+                this.particles.push(particle)
+                if (!batch.gpuMotion) this.cpuParticles.push(particle)
+            })
+            for (const attribute of ['color', 'particleSize', 'particleOpacity']) batch.points.geometry.attributes[attribute].needsUpdate = true
+            batch.gpuMotion?.refresh(batch.particles.map(particle => ({
+                phase: particle.phase, speed: particle.speed, spread: particle.spread,
+                angle: particle.context.random * Math.PI * 2,
+                lifetime: particle.lifetime, segment: particle.segment,
+            })))
+        }
+        this.update(this.lastTime ?? 0, 0)
+        return true
+    }
+
+    retire(time: number): number | undefined {
+        if (!this.particles.some(particle => particle.lifetime !== undefined)) return undefined
+        this.retiredAt = time
+        let death = time
+        for (const particle of this.particles) {
+            if (particle.lifetime !== undefined) {
+                const life = particleLife(time, particle.lifetime, particle.phase * particle.lifetime)
+                death = Math.max(death, time + particle.lifetime - life.age)
+            }
+        }
+        for (const batch of this.batches) batch.gpuMotion?.retire(time)
+        this.update(time, 0)
+        return death
+    }
+
+    private life(particle: RuntimeParticle, time: number) {
+        return particleLife(time, particle.lifetime, particle.phase * (particle.lifetime ?? 0), this.retiredAt)
+    }
+
+    private visible(particle: RuntimeParticle, time: number): boolean {
+        if (this.retiredAt !== undefined && particle.lifetime === undefined) return false
+        const life = this.life(particle, time)
+        return life.visible && (!particle.segment || Math.abs(particle.speed) * life.age < particle.segment.remaining)
     }
 
     dispose(): void {
@@ -167,16 +253,26 @@ export class CpuParticleBackend implements ParticleBackend {
             this.batchByObject.set(batch.points, batch)
             this.object.add(batch.points)
 
-            const batchParticles: RuntimeParticle[] = []
+            const batchParticles = batch.particles
             for (const emitter of plan.emitters) {
                 const count = resolveCount(emitter, this.backendContext)
                 // One immutable sampling path per emitter, shared by all its particles.
                 const path = emitter.kind === 'path' ? createMotionPath(emitter) : undefined
                 for (let localIndex = 0; localIndex < count; localIndex++) {
                     const particle = this.createParticle(emitter, localIndex, count, batch, path)
+                    batch.hits[particle.batchIndex] = particle.hit
+                    writeAppearance(batch, particle.batchIndex, emitter.appearance, particle.context, this.backendContext)
+                    batch.count++
                     this.particles.push(particle)
                     batchParticles.push(particle)
                 }
+            }
+            batch.points.geometry.setAttribute('particleLife', new THREE.BufferAttribute(new Float32Array(batch.count * 3).fill(1), 3))
+            const originalRaycast = batch.points.raycast
+            batch.points.raycast = (raycaster, intersections) => {
+                const hits: THREE.Intersection[] = []
+                originalRaycast.call(batch.points, raycaster, hits)
+                intersections.push(...hits.filter(hit => hit.index !== undefined && this.particleHitAt(hit.index, batch.points)))
             }
             const geometry = batch.points.geometry
             geometry.setAttribute('position', new THREE.BufferAttribute(batch.positions, 3))
@@ -186,7 +282,9 @@ export class CpuParticleBackend implements ParticleBackend {
                 batch.gpuMotion = attachGpuPathMotion(batch.points, emitter, batchParticles.map(particle => ({
                     phase: particle.phase, speed: particle.speed, spread: particle.spread,
                     angle: particle.context.random * Math.PI * 2,
-                })), (index, time) => this.pathPosition(batchParticles[index], time))
+                    lifetime: particle.lifetime, segment: particle.segment,
+                })), (index, time) => this.pathPosition(batchParticles[index], time),
+                    (index, time) => this.visible(batchParticles[index], time))
             } else {
                 for (const particle of batchParticles) this.cpuParticles.push(particle)
             }
@@ -199,8 +297,10 @@ export class CpuParticleBackend implements ParticleBackend {
         count: number,
         batch: RuntimeBatch,
         path?: ParticleMotionPath,
+        batchIndex = batch.count,
+        backendContext = this.backendContext,
     ): RuntimeParticle {
-        const seed = resolveParticleValue(emitter.options.seed, this.backendContext.parameters) ?? emitter.key
+        const seed = resolveParticleValue(emitter.options.seed, backendContext.parameters) ?? emitter.key
         const random = randomAt(seed, localIndex, emitter.emitterIndex)
         const distribution = emitter.options.distribution
         const phase = distribution === 'random' || emitter.kind === 'cloud'
@@ -215,23 +315,26 @@ export class CpuParticleBackend implements ParticleBackend {
             random,
             phase,
         })
-        const batchIndex = batch.count++
         const hit: ParticleHit = Object.freeze({
             id: context.key,
             item,
             particleIndex: batchIndex,
         })
-        batch.hits[batchIndex] = hit
-        writeAppearance(batch, batchIndex, emitter.appearance, context, this.backendContext)
 
-        const velocity = vectorFrom(resolveParticleField(emitter.motion.velocity, context, this.backendContext.parameters))
+        const velocity = vectorFrom(resolveParticleField(emitter.motion.velocity, context, backendContext.parameters))
         const forces = (emitter.simulation.forces ?? []).map(force =>
-            resolveForce(force, context, this.backendContext))
+            resolveForce(force, context, backendContext))
         const simulationActive = Object.keys(emitter.simulation).length > 0
         const cloudOffset = emitter.kind === 'cloud'
-            ? randomCloudOffset(emitter, localIndex, this.backendContext)
+            ? randomCloudOffset(emitter, localIndex, backendContext)
             : undefined
+        const lifetime = resolveParticleField(emitter.motion.lifetime, context, backendContext.parameters)
+        if (emitter.motion.lifetime !== undefined) validateLifetime(lifetime)
+        const speed = resolveParticleField(emitter.motion.speed, context, backendContext.parameters) ?? (emitter.kind === 'path' ? 0.35 : 0)
+        const segment = resolveParticleValue(emitter.motion.travel, backendContext.parameters) === 'segment'
+            ? (path as LinearParticlePath).birthSegment(phase, speed) : undefined
         return {
+            lifetime, segment,
             hit,
             context,
             emitter,
@@ -242,15 +345,15 @@ export class CpuParticleBackend implements ParticleBackend {
             velocity,
             simulationVelocity: velocity.clone(),
             simulationOffset: new THREE.Vector3(),
-            turbulence: resolveParticleField(emitter.motion.turbulence, context, this.backendContext.parameters) ?? 0,
-            turbulenceScale: resolveParticleValue(emitter.motion.turbulenceScale, this.backendContext.parameters) ?? 1,
-            speed: resolveParticleField(emitter.motion.speed, context, this.backendContext.parameters) ?? (emitter.kind === 'path' ? 0.35 : 0),
+            turbulence: resolveParticleField(emitter.motion.turbulence, context, backendContext.parameters) ?? 0,
+            turbulenceScale: resolveParticleValue(emitter.motion.turbulenceScale, backendContext.parameters) ?? 1,
+            speed,
             spread: emitter.kind === 'path'
-                ? resolveParticleField(emitter.options.spread, context, this.backendContext.parameters) ?? 0
+                ? resolveParticleField(emitter.options.spread, context, backendContext.parameters) ?? 0
                 : 0,
             forces,
-            drag: Math.max(0, resolveParticleValue(emitter.simulation.drag, this.backendContext.parameters) ?? 0),
-            maxDelta: Math.max(0.001, resolveParticleValue(emitter.simulation.maxDelta, this.backendContext.parameters) ?? 0.05),
+            drag: Math.max(0, resolveParticleValue(emitter.simulation.drag, backendContext.parameters) ?? 0),
+            maxDelta: Math.max(0.001, resolveParticleValue(emitter.simulation.maxDelta, backendContext.parameters) ?? 0.05),
             simulationActive,
             batch,
             batchIndex,
@@ -258,28 +361,46 @@ export class CpuParticleBackend implements ParticleBackend {
     }
 
     private updateParticle(particle: RuntimeParticle, time: number, delta: number): void {
+        const life = this.life(particle, time)
         const position = particle.emitter.kind === 'path'
             ? this.pathPosition(particle, time)
             : this.cloudPosition(particle)
-
         if (particle.simulationActive) {
-            this.integrate(particle, position, Math.min(delta, particle.maxDelta))
+            if (particle.lifetime !== undefined) {
+                const previousTime = particle.simulationTime ?? time
+                const previous = this.life(particle, previousTime)
+                const elapsed = Math.max(0, time - previousTime)
+                const reset = particle.simulationTime === undefined || time < previousTime || life.age < previous.age || elapsed >= particle.lifetime
+                if (reset) {
+                    particle.simulationOffset.set(0, 0, 0)
+                    particle.simulationVelocity.copy(particle.velocity)
+                }
+                const duration = reset ? life.age : Math.min(elapsed, life.age)
+                // Bound work after a large clock jump; start at the latest birth.
+                const steps = Math.min(128, Math.ceil(duration / particle.maxDelta))
+                const step = steps ? Math.min(particle.maxDelta, duration / steps) : 0
+                for (let i = 0; i < steps; i++) this.integrate(particle, position, step)
+            } else this.integrate(particle, position, Math.min(delta, particle.maxDelta))
+            particle.simulationTime = time
             position.add(particle.simulationOffset)
         } else if (particle.velocity.lengthSq() > 0) {
-            position.addScaledVector(particle.velocity, time)
+            position.addScaledVector(particle.velocity, life.age)
         }
-        if (particle.turbulence !== 0) addTurbulence(position, particle, time)
-        applyOrbit(position, particle, time, this.backendContext)
+        if (particle.turbulence !== 0) addTurbulence(position, particle, life.age)
+        applyOrbit(position, particle, life.age, this.backendContext)
+        const attribute = particle.batch.points.geometry.getAttribute('particleLife') as THREE.BufferAttribute
+        attribute.setXYZ(particle.batchIndex, life.lifeLeft, life.opacity, this.visible(particle, time) ? 1 : 0)
         position.toArray(particle.batch.positions, particle.batchIndex * 3)
     }
 
     private pathPosition(particle: RuntimeParticle, time: number): THREE.Vector3 {
         if (!particle.path) return new THREE.Vector3()
         if (particle.pathLength <= 0) return particle.path.getPointAt(0)
-        const progress = modulo(particle.phase + (time * particle.speed) / particle.pathLength, 1)
+        const age = this.life(particle, time).age
+        const progress = particle.segment ? particle.phase : modulo(particle.phase + (age * particle.speed) / particle.pathLength, 1)
         const position = particle.path.getPointAt(progress)
         if (particle.spread !== 0) {
-            const tangent = particle.path.getTangentAt(progress).normalize()
+            const tangent = particle.segment?.tangent.clone() ?? particle.path.getTangentAt(progress).normalize()
             const side = tangent.clone().cross(Math.abs(tangent.y) < 0.9
                 ? new THREE.Vector3(0, 1, 0)
                 : new THREE.Vector3(1, 0, 0)).normalize()
@@ -288,6 +409,7 @@ export class CpuParticleBackend implements ParticleBackend {
             position.addScaledVector(side, Math.cos(angle) * particle.spread)
             position.addScaledVector(up, Math.sin(angle) * particle.spread)
         }
+        if (particle.segment) position.addScaledVector(particle.segment.tangent, particle.speed * age)
         return position
     }
 
@@ -371,7 +493,7 @@ function createBatch(key: string, style: ResolvedStyle, count: number, pixelRati
     points.frustumCulled = false
     points.userData.vxParticles = true
     points.userData.vxParticleAdapter = 'cpu'
-    return { key, points, positions, hits: [], count: 0 }
+    return { key, points, positions, hits: [], particles: [], count: 0 }
 }
 
 function writeAppearance(
@@ -415,7 +537,7 @@ function particleMaterial(style: ResolvedStyle, pixelRatio: number): THREE.Shade
         ]),
         defines: style.shape === 'square'
             ? { PARTICLE_SHAPE_SQUARE: 1 }
-            : style.shape === 'disc' ? { PARTICLE_SHAPE_DISC: 1 } : {},
+            : style.shape === 'disc' ? { PARTICLE_SHAPE_DISC: 1 } : style.shape === 'glow' ? { PARTICLE_SHAPE_GLOW: 1 } : {},
         vertexShader,
         fragmentShader,
     })
@@ -533,4 +655,34 @@ function randomAt(seed: string | number, index: number, salt: number): number {
 
 function modulo(value: number, divisor: number): number {
     return ((value % divisor) + divisor) % divisor
+}
+
+/** Numeric motion fields may vary without changing slot topology or route ownership. */
+function numericUpdateSignature(program: CompiledParticleProgram, context: ParticleBackendContext): string {
+    const visited = new WeakMap<object, any>()
+    const resolve = (value: any): any => {
+        const resolved = resolveParticleValue(value, context.parameters)
+        if (resolved !== value) return resolve(resolved)
+        if (value && typeof value === 'object' && visited.has(value)) return visited.get(value)
+        if (Array.isArray(value)) {
+            const result: unknown[] = []
+            visited.set(value, result)
+            value.forEach(item => result.push(resolve(item)))
+            return result
+        }
+        if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+            const result: Record<string, unknown> = {}
+            visited.set(value, result)
+            for (const [key, item] of Object.entries(value)) result[key] = resolve(item)
+            return result
+        }
+        return value
+    }
+    return particleGraphSignature(createParticleNode('runtime', {}, {
+        pixelRatio: context.pixelRatio,
+        emitters: program.emitters.map(emitter => {
+            const { speed, lifetime, ...motion } = emitter.motion
+            return resolve({ ...emitter, motion })
+        }),
+    }))
 }
