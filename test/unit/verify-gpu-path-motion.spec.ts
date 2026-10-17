@@ -108,7 +108,7 @@ describe('GPU connector path motion', () => {
         expect(mixed.object.children.map(object => object.userData.vxParticleAdapter).sort()).toEqual(['cpu', 'gpu-path'])
         mixed.update(1, 1)
         const cloud = mixed.object.children.find(object => object.userData.vxParticleAdapter === 'cpu') as THREE.Points
-        expect(cloud.geometry.getAttribute('position').version).toBeGreaterThan(0)
+        expect((cloud.geometry.getAttribute('position') as any).version).toBeGreaterThan(0)
         mixed.dispose()
         const factory = vi.fn(() => createParticleBackend(compileParticles(path()), context))
         const unregister = registerParticleBackend('test-gpu', factory)

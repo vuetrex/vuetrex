@@ -7,16 +7,6 @@
         <vx-box text="+X slots" size="1" />
       </vx-row>
 
-      <vx-ring :radius="0.7" start-angle="15" direction="reverse" :gap-ratio="0.5">
-        <vx-wedge
-          v-for="item in 4"
-          :key="item"
-          :text="String(item)"
-          height="0.35"
-          :thickness="0.11"
-        />
-      </vx-ring>
-
       <vx-group layout="depth" :gap="0.35">
         <vx-cylinder text="group" size="0.7" height="0.3" />
         <vx-cylinder text="layout=depth" size="0.7" height="0.3" />
@@ -70,6 +60,17 @@
           ]"
         />
       </vx-row>
+
+      <vx-ring :radius="0.7" start-angle="15" direction="reverse" :gap-ratio="0.5">
+        <vx-wedge
+            v-for="item in 4"
+            :key="item"
+            :text="String(item)"
+            height="0.35"
+            :thickness="0.11"
+        />
+      </vx-ring>
+
     </vx-layer>
   </vuetrex>
 </template>

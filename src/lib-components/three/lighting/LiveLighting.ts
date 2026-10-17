@@ -24,7 +24,7 @@ export class LiveLighting {
         this.fill.position.set(20, 3, -25)
         this.fill.target.position.set(-5, -0.5, 0)
         this.key = new THREE.DirectionalLight(colors.lightColor2 ?? 0xffffff, 5.5)
-        this.key.position.set(-7, 25, 13)
+        this.key.position.set(-7, 15, 13)
         this.key.shadow.camera = new THREE.OrthographicCamera(-8, 8, 8, -8, 0.5, 55)
         this.key.shadow.radius = 7
         this.key.shadow.bias = -0.004

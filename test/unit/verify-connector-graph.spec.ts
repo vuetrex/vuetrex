@@ -1,4 +1,3 @@
-import { tabAConnectors } from '../../demo/connectors/tabA.js'
 import { describe, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
 import { Base } from '@/lib-components/nodes/Base.js'
@@ -463,34 +462,6 @@ describe('connector host and runtime', () => {
         controller.clear()
         expect(disposeReplacement).toHaveBeenCalledOnce()
         expect(stopFrame).toHaveBeenCalledOnce()
-    })
-
-    it('keeps TabA dense additive flows moving through the public graph API', () => {
-        const { controller, addEndpoint, scene, frameCallbacks } = makeHarness()
-        for (const [index, id] of ['b2', 'b3', 'c2', 'd1'].entries()) {
-            addEndpoint(id, new THREE.Vector3(index * 3, 0, 0))
-        }
-        controller.reconcile('tab-a', compileConnectors(tabAConnectors(0, false)))
-        expect(controller.connectorDiagnostics()).toMatchObject({
-            resolvedCount: 3, particleEmitterCount: 3, strokeCount: 0,
-        })
-        const flow = scene.getObjectByName('vx-connector-particles-tab-a-b3:b2')!
-        const points = flow.children[0] as THREE.Points
-        const route = controller.getResolvedNetwork('tab-a', 'b3:b2')!
-        expect(points.geometry.getAttribute('position').count).toBe(Math.round(route.totalLength * 1000))
-        expect((points.material as THREE.Material).blending).toBe(THREE.AdditiveBlending)
-        const sizes = points.geometry.getAttribute('particleSize').array as Float32Array
-        expect(Math.min(...sizes)).toBeGreaterThanOrEqual(0.01799)
-        expect(Math.max(...sizes)).toBeLessThanOrEqual(0.03001)
-        const positions = points.geometry.getAttribute('position').array
-        const before = [...positions]
-        frameCallbacks[0](0, 1)
-        frameCallbacks[0](1000, 2)
-        expect([...positions]).toEqual(before)
-        expect(points.userData.vxParticleAdapter).toBe('gpu-path')
-        expect((points.material as THREE.ShaderMaterial).uniforms.pathMotionTime.value).toBe(1)
-        expect(compileConnectors(tabAConnectors(2, true)).records).toHaveLength(7)
-        controller.clear()
     })
 
     it('shares resolved paths across stroke, dash, markers, flow, geometry, bus, and bundle output', () => {

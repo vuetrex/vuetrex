@@ -488,8 +488,6 @@ export class VuetrexStage extends Scene implements VxStage {
         //particle system
         this.connectors.mount();
 
-        //TODO
-        //gsap.to(this.renderCamera.position, {duration:2.1, x:0.2, y:1.75, z:2.5,  delay: 0.5});
         this.registerAnimation(this.cameraAnimationFn()); //push tween function to be called on each frame
         this.registerAnimation(this.mouseAnimationFn());
         this.refreshDiagnostics()

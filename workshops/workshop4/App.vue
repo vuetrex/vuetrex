@@ -13,7 +13,7 @@
           <vx-camera fit="content" :direction="[0.25, 0.6, 1]" :padding="0.8" />
           <vx-lighting :key-intensity="2.7" :fill-intensity="0.7" shadow-quality="high" />
           <vx-environment preset="studio" :intensity="0.6" />
-          <vx-floor :color="dark ? 0x181d24 : 0xe7e9ec" finish="matte" :grid="false" :captions="false" />
+          <vx-floor :color="dark ? 0x181d24 : 0x37393c" finish="matte" :grid="false" :captions="false" />
           <vx-group :placement="at(0, 0, 0)">
             <vx-box :size="8" :depth="6.8" :height="0.25" :material="{ color: dark ? '#394452' : '#d1d7df', roughness: 0.8, metalness: 0.08 }" />
           </vx-group>
@@ -69,9 +69,9 @@ function focus(id: string) { focused.value = id; stage?.sendCameraTo(id) }
 const at = (x: number, y: number, z: number) => ({ position: new Vector3(x, y, z), orientation: new Quaternion(), scale: new Vector3(1, 1, 1) })
 const settings = computed(() => ({ backgroundColor: dark.value ? 0x181d24 : 0xf3f4f6, floorGrid: false, floorMirror: false, floorCaptions: false, shadows: true }))
 const objects = ref([
-  { id: 'box', shape: 'vx-box', x: 0, z: 1.4, height: 1.4, material: { color: '#dc7057', roughness: 0.82, metalness: 0, emissive: '#000000', emissiveIntensity: 0 }, effects: { bloom: 'auto', bloomGain: 1 } },
+  { id: 'box', shape: 'vx-box', x: 0, z: 1.4, height: 1.4, material: { color: '#e85000', roughness: 0.82, metalness: 0, emissive: '#000000', emissiveIntensity: 0 }, effects: { bloom: 'auto', bloomGain: 1 } },
   { id: 'metal-cylinder', shape: 'vx-cylinder', x: -1.8, z: -0.9, height: 1.9, material: { color: '#b7c9e0', roughness: 0.18, metalness: 0.95, emissive: '#000000', emissiveIntensity: 0 }, effects: { bloom: 'exclude', bloomGain: 1 } },
-  { id: 'glow-cylinder', shape: 'vx-cylinder', x: 1.8, z: -0.9, height: 1.65, material: { color: '#53cbb8', roughness: 0.35, metalness: 0.2, emissive: '#26ba91', emissiveIntensity: 1.2 }, effects: { bloom: 'include', bloomGain: 1 } },
+  { id: 'glow-cylinder', shape: 'vx-cylinder', x: 1.8, z: -0.9, height: 1.65, material: { color: '#00866f', roughness: 0.35, metalness: 0.2, emissive: '#007052', emissiveIntensity: 1.1 }, effects: { bloom: 'include', bloomGain: 1 } },
 ])
 const general = ref<Record<string, any>>({})
 const output = ref<Record<string, any>>({})

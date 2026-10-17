@@ -93,11 +93,11 @@ const settings: VxSettings = {
 }
 
 const materials: GeometryMaterialChannels = {
-  marrow: { color: 0x3d221c, roughness: 0.74, metalness: 0.02 },
-  core: { color: 0xb34333, roughness: 0.58, metalness: 0.02 },
-  sinew: { color: 0x54231e, roughness: 0.7, metalness: 0.04 },
-  nerve: { color: 0xff9a5a, emissive: 0xb33b1e, emissiveIntensity: 0.34, roughness: 0.42 },
-  tips: { color: 0xffdc80, emissive: 0xff6a32, emissiveIntensity: 1.25, roughness: 0.28 },
+  marrow: { color: 0x5a4a22, roughness: 0.42, metalness: 0.06 }, // richer, glossier
+  core:   { color: 0xc44a38, roughness: 0.36, metalness: 0.04 }, // brighter coral-red
+  sinew:  { color: 0x622a24, roughness: 0.38, metalness: 0.08 }, // glossy dark bronze
+  nerve:  { color: 0xffa868, emissive: 0xc44522, emissiveIntensity: 0.55, roughness: 0.3 },
+  tips:   { color: 0xffe28a, emissive: 0xff6a32, emissiveIntensity: 1.6, roughness: 0.2 },
 }
 
 const effects: GeometryEffectChannels = {

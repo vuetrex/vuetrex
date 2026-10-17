@@ -105,7 +105,7 @@ export class GroundReflectorMaterial extends THREE.MeshStandardMaterial {
             transparent: false,
         })
         this.name = 'vx-ground-reflector-material'
-        this.customProgramCacheKey = () => `vx-ground-reflector-material-v2-${hasHorizonFade(options) ? 'fade' : 'plain'}`
+        this.customProgramCacheKey = () => `vx-ground-reflector-material-v3-${hasHorizonFade(options) ? 'fade' : 'plain'}`
         this.onBeforeCompile = (shader) => {
             const groundShader = shader as GroundReflectorShader
             groundShader.uniforms.vxReflectionMap = { value: options.reflectionTexture }
@@ -128,6 +128,27 @@ uniform sampler2D vxReflectionMap;
 uniform vec3 vxReflectionColor;
 varying vec4 vxReflectionUv;
 
+vec3 vxBlurredReflection(vec4 projectedUv) {
+    vec2 resolution = vec2(textureSize(vxReflectionMap, 0));
+    vec2 texel = 1.0 / max(resolution, vec2(1.0));
+    vec2 uv = projectedUv.xy / projectedUv.w;
+    // Satin approximation. Scale by image height so resizing, aspect ratio and pixel ratio preserve the look.
+    const float reflectionRoughness = 0.25;
+    float radius = reflectionRoughness * 0.012 * resolution.y;
+    vec2 stepUv = texel * radius;
+    vec3 color = vec3(0.0);
+    // Normalized 3x3 Gaussian kernel; clamp each tap to avoid edge wrapping.
+    for (int y = -1; y <= 1; y++) {
+        for (int x = -1; x <= 1; x++) {
+            float weight = (x == 0 ? 2.0 : 1.0) * (y == 0 ? 2.0 : 1.0);
+            vec2 sampleUv = clamp(uv + vec2(float(x), float(y)) * stepUv,
+                texel * 0.5, vec2(1.0) - texel * 0.5);
+            color += texture2D(vxReflectionMap, sampleUv).rgb * weight;
+        }
+    }
+    return color / 16.0;
+}
+
 float vxBlendOverlay(float base, float blend) {
     return base < 0.5
         ? 2.0 * base * blend
@@ -149,9 +170,8 @@ float vxFloorOpacity = diffuseColor.a;`,
             )
             groundShader.fragmentShader = replaceShaderChunk(groundShader.fragmentShader,
                 '#include <opaque_fragment>', `
-// 1. Sample reflection directly
-vec4 vxReflectionSample = texture2DProj(vxReflectionMap, vxReflectionUv);
-vec3 reflectedRGB = vxReflectionSample.rgb;
+// 1. Blur only the reflection, leaving the floor texture/grid/captions sharp.
+vec3 reflectedRGB = vxBlurredReflection(vxReflectionUv);
 
 // 2. Tint or desaturate the reflection to prevent harsh contrast/false colors
 // Desaturate slightly by blending with grayscale, then multiply by floor tint

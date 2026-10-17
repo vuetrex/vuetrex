@@ -92,6 +92,7 @@ describe('optional particle lifetimes', () => {
         const cpu = backendFor(source), gpu = backendFor(source, true)
         const cp = pointsOf(cpu), gp = pointsOf(gpu)
         const position = gp.geometry.getAttribute('position')
+        if (!(position instanceof THREE.BufferAttribute)) throw new Error('Expected a non-interleaved position buffer.')
         const version = position.version
         for (const time of [0, 0.5, 1.999, 2, 6.5]) {
             cpu.update(time, 0.5); gpu.update(time, 0.5)
