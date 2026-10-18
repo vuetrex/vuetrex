@@ -114,6 +114,7 @@ export interface ConnectorRuntimeStrategyContext {
     readonly to: ResolvedConnectorEndpoint
     readonly clearance: number
     readonly laneDistance: number
+    readonly laneSpacing?: number
     readonly elevation: number
     readonly waypoints: readonly THREE.Vector3[]
     readonly obstacles: readonly THREE.Box3[]

@@ -398,7 +398,7 @@ export class VuetrexStage extends Scene implements VxStage {
         texture: null,
         updateFn: () => {}
     }
-    private captions: Array<{x:number, y:number, text:string, visible: boolean}> = []
+    private captions: Array<{el: Element3d, size: number, x:number, y:number, text:string, visible: boolean}> = []
     private liveLighting?: LiveLighting
     private groundMirror?: THREEx.Reflector
     private floorSurface?: THREE.Mesh
@@ -628,6 +628,10 @@ export class VuetrexStage extends Scene implements VxStage {
         texture.context.font = "bold "+Math.floor(textureSize/72)+"px Helvetica"
         const scale = textureSize / mirrorSize * textureRepeats;
         if (this.settings.floorCaptions !== false) this.captions.filter(c => c.visible).forEach(c => {
+            // Ancestor layout changes can move a mesh without rerendering that mesh.
+            const pos = c.el.getWorldPosition()
+            c.x = pos.x
+            c.y = pos.z + c.size / 2
             const w = texture.context.measureText(c.text).width
 
             const x = c.x * scale
@@ -718,6 +722,8 @@ export class VuetrexStage extends Scene implements VxStage {
             el.mesh.getWorldPosition(pos);
         }
         const c = {
+            el,
+            size,
             x: pos.x,
             y: pos.z + size / 2.0,
             text: caption,
@@ -735,11 +741,9 @@ export class VuetrexStage extends Scene implements VxStage {
             el.mesh.position.copy(el.getPosition())
             el.node.applyObjectState(el.mesh)
             this.connectors.update(el);
-            const worldPos = el.getWorldPosition();
             const caption = el.mesh.userData.caption
             if (caption) {
-                caption.x = worldPos.x
-                caption.y = worldPos.z + size / 2.0
+                caption.size = size * el.node.getScale()
                 caption.text = el.getCaption()
                 caption.visible = el.node.visible
             }
@@ -1068,7 +1072,7 @@ export class VuetrexStage extends Scene implements VxStage {
         return this.frameBounds(bounds, this.fitOptions, this.overviewDirection(), true)
     }
 
-    /** Coalesce geometry/layout invalidations into one camera update per frame. */
+    /** Coalesce geometry/layout invalidations into one floor/camera update per frame. */
     invalidateContentBounds(): void {
         if (this.destroyed || this.refitQueued) return
         this.refitQueued = true
@@ -1077,6 +1081,7 @@ export class VuetrexStage extends Scene implements VxStage {
             this.refitQueued = false
             this.refitFrame = undefined
             if (this.destroyed) return
+            this.caps.updateFn()
             this.refreshDiagnostics()
             if (this.camera?.isExplicit) return
             if (this.activeCameraTarget === 'scene') {

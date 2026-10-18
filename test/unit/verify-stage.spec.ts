@@ -157,6 +157,42 @@ describe('The Vuetrex Stage object', () => {
         expect(new Set(fillColors)).toEqual(new Set(['#e8ecee']))
     })
 
+    it('moves floor captions with ancestor layout changes even with an explicit camera', () => {
+        const callbacks: FrameRequestCallback[] = []
+        vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => callbacks.push(callback))
+        try {
+            const group = new THREE.Group()
+            const mesh = new THREE.Object3D()
+            mesh.position.set(2, 0, 3)
+            group.add(mesh)
+            const drawText = vi.fn()
+            const stage = Object.create(VuetrexStage.prototype) as VuetrexStage
+            Object.assign(stage, {
+                settings: { floorGrid: false }, boxRadius: 1, captions: [],
+                camera: { isExplicit: true },
+                caps: {
+                    size: 256, repeats: 1,
+                    texture: { clear() {}, setGlobalAlpha() {}, context: { measureText: () => ({ width: 0 }) }, drawText },
+                    updateFn: () => stage.repaintTitles(256),
+                },
+            })
+            stage.addCaption({ mesh, node: { visible: true }, getWorldPosition: () => mesh.getWorldPosition(new THREE.Vector3()) } as any, 1, 'title')
+            expect(drawText).toHaveBeenLastCalledWith('title', 130, 131.75, '#ffffff')
+
+            for (const z of [-1, 0, -1]) {
+                group.position.set(4, 0, z)
+                stage.invalidateContentBounds()
+                stage.invalidateContentBounds()
+                expect(callbacks).toHaveLength(1)
+                callbacks.shift()!(0)
+                expect(drawText).toHaveBeenLastCalledWith('title', 134, 131.75 + z, '#ffffff')
+                expect(mesh.position.toArray()).toEqual([2, 0, 3])
+            }
+        } finally {
+            vi.unstubAllGlobals()
+        }
+    })
+
     it('lets an unreflected floor own scene depth', () => {
         const scene = new THREE.Scene()
         const material = new THREE.MeshBasicMaterial({ transparent: true })
@@ -494,6 +530,7 @@ describe('The Vuetrex Stage object', () => {
             refitQueued: false,
             fitOptions: { padding: 0.75, duration: 0.6 },
             refitContent() { fits++; return true },
+            caps: { updateFn: vi.fn() },
         })
 
         stage.invalidateContentBounds()

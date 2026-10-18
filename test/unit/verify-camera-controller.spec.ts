@@ -121,7 +121,7 @@ describe('camera controller', () => {
             const stage = Object.create(VuetrexStage.prototype) as VuetrexStage
             const refitContent = vi.fn()
             Object.assign(stage, { camera: f.camera, refreshDiagnostics: vi.fn(), refitContent,
-                activeCameraTarget: 'scene', destroyed: false, refitQueued: false })
+                activeCameraTarget: 'scene', destroyed: false, refitQueued: false, caps: { updateFn: vi.fn() } })
             stage.setCamera({ orbit: f.pose() })
             stage.invalidateContentBounds(); queued.shift()!(0)
             expect(refitContent).not.toHaveBeenCalled()

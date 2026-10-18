@@ -1,5 +1,5 @@
 <template>
-  <vuetrex :camera="camera" height="75vh">
+  <vuetrex :camera="camera" height="75vh" :settings="{ connectorLaneSpacing: 0 }">
     <vx-layer>
       <vx-row>
         <vx-box v-for="(el,i) in items" :key="i" :name="'a'+i" :id="'a'+i" :text="'dynamic '+el" @click="dBoxClick"/>
@@ -22,7 +22,7 @@
         <vx-box name="e1" id="e1" size="1"/>
       </vx-row>
     </vx-layer>
-    <!-- Shared routing and styling; each edge describes one relationship. -->
+    <!-- Automatic ports and corridors are planned together for this collection. -->
     <vx-connectors scope="tab-a" route-strategy="orthogonal"
       stroke-color="#a8f5ff" stroke-width="0.012" stroke-opacity="0.6" marker-end="none">
       <vx-edge v-for="(el, i) in items" :key="'a' + i + ':b2'" :from="'a' + i" to="b2" />

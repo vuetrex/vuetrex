@@ -68,6 +68,7 @@ Colors use numeric RGB values such as `0x85898d`; distances use world units.
 | `floorFadeEnd` | `number` | `undefined (disabled)` | World X/Z extent where the floor matches the background. For example, start 20 and end 50 preserve the central 40-by-40 area. |
 | `highlightColor` | `number` | `0x4c7fb2` | Default interactive highlight color. Zero currently falls back to the default. |
 | `connectorColor` | `number` | `0xa0ffff` | Default connector color. |
+| `connectorLaneSpacing` | `number` | `undefined (automatic spacing)` | Preferred spacing between automatic connector lanes in world units, capped at node faces to fit. Zero collapses attachment lanes and allows shared corridors; explicit numeric lanes are unchanged. |
 | `captionColor` | `number` | `0xffffff` | Floor caption and grid color. |
 | `lightColor1` | `number` | `0xccffff` | First directional light color. Zero currently falls back to the default. |
 | `lightColor2` | `number` | `0xffffff` | Second directional light color. Zero currently falls back to the default. |

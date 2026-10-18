@@ -33,7 +33,7 @@
                 }
               },
               "description-sections": {
-                "All settings": "| Name | Type | Default | Description |\n| --- | --- | --- | --- |\n| `color` | `number` | `0x555555` | Default node color. Zero currently falls back to the default. |\n| `backgroundColor` | `number` | `0x808080` | Solid scene background color. |\n| `mirrorOpacity` | `number` | `0.55` | Floor contribution over its reflection, clamped to 0–1. Lower values reveal more reflection; 1 skips the reflection pass. |\n| `floorColor` | `number` | `0x3f3f3f` | Floor texture color. When omitted, the reflection tint separately defaults to 0x777777. |\n| `floorFadeStart` | `number` | `undefined (disabled)` | World X/Z extent where floor fading begins. Set with floorFadeEnd; requires 0 <= start < end. Objects are unaffected. |\n| `floorFadeEnd` | `number` | `undefined (disabled)` | World X/Z extent where the floor matches the background. For example, start 20 and end 50 preserve the central 40-by-40 area. |\n| `highlightColor` | `number` | `0x4c7fb2` | Default interactive highlight color. Zero currently falls back to the default. |\n| `connectorColor` | `number` | `0xa0ffff` | Default connector color. |\n| `captionColor` | `number` | `0xffffff` | Floor caption and grid color. |\n| `lightColor1` | `number` | `0xccffff` | First directional light color. Zero currently falls back to the default. |\n| `lightColor2` | `number` | `0xffffff` | Second directional light color. Zero currently falls back to the default. |\n| `lightColor3` | `number` | `undefined` | Currently unused: the stage does not create a third light. |\n| `unit` | `number` | `1` | Base geometry unit in world units. Zero currently falls back to 1. |\n| `gap` | `number` | `1` | Default container spacing in world units. |\n| `fog` | `VxFogSettings` | `undefined (disabled)` | Linear camera-distance fog affecting the scene. Use floorFadeStart/floorFadeEnd to fade only the floor. |\n| `diagnostics` | `boolean \\| VxDiagnosticsSettings` | `false` | Enable all diagnostic overlays with true, or configure individual overlays. Omitted flags in an object are enabled. |\n| `floorGrid` | `boolean` | `true` | Draw the floor grid. |\n| `floorMirror` | `boolean` | `true` | Enable floor reflections. mirrorOpacity=1 also disables the reflection pass. |\n| `floorCaptions` | `boolean` | `true` | Draw node captions on the floor. |\n| `shadows` | `boolean` | `true` | Enable renderer shadow maps, shadow lights, and mesh shadow flags. |"
+                "All settings": "| Name | Type | Default | Description |\n| --- | --- | --- | --- |\n| `color` | `number` | `0x555555` | Default node color. Zero currently falls back to the default. |\n| `backgroundColor` | `number` | `0x808080` | Solid scene background color. |\n| `mirrorOpacity` | `number` | `0.55` | Floor contribution over its reflection, clamped to 0–1. Lower values reveal more reflection; 1 skips the reflection pass. |\n| `floorColor` | `number` | `0x3f3f3f` | Floor texture color. When omitted, the reflection tint separately defaults to 0x777777. |\n| `floorFadeStart` | `number` | `undefined (disabled)` | World X/Z extent where floor fading begins. Set with floorFadeEnd; requires 0 <= start < end. Objects are unaffected. |\n| `floorFadeEnd` | `number` | `undefined (disabled)` | World X/Z extent where the floor matches the background. For example, start 20 and end 50 preserve the central 40-by-40 area. |\n| `highlightColor` | `number` | `0x4c7fb2` | Default interactive highlight color. Zero currently falls back to the default. |\n| `connectorColor` | `number` | `0xa0ffff` | Default connector color. |\n| `connectorLaneSpacing` | `number` | `undefined (automatic spacing)` | Preferred spacing between automatic connector lanes in world units, capped at node faces to fit. Zero collapses attachment lanes and allows shared corridors; explicit numeric lanes are unchanged. |\n| `captionColor` | `number` | `0xffffff` | Floor caption and grid color. |\n| `lightColor1` | `number` | `0xccffff` | First directional light color. Zero currently falls back to the default. |\n| `lightColor2` | `number` | `0xffffff` | Second directional light color. Zero currently falls back to the default. |\n| `lightColor3` | `number` | `undefined` | Currently unused: the stage does not create a third light. |\n| `unit` | `number` | `1` | Base geometry unit in world units. Zero currently falls back to 1. |\n| `gap` | `number` | `1` | Default container spacing in world units. |\n| `fog` | `VxFogSettings` | `undefined (disabled)` | Linear camera-distance fog affecting the scene. Use floorFadeStart/floorFadeEnd to fade only the floor. |\n| `diagnostics` | `boolean \\| VxDiagnosticsSettings` | `false` | Enable all diagnostic overlays with true, or configure individual overlays. Omitted flags in an object are enabled. |\n| `floorGrid` | `boolean` | `true` | Draw the floor grid. |\n| `floorMirror` | `boolean` | `true` | Enable floor reflections. mirrorOpacity=1 also disables the reflection pass. |\n| `floorCaptions` | `boolean` | `true` | Draw node captions on the floor. |\n| `shadows` | `boolean` | `true` | Enable renderer shadow maps, shadow lights, and mesh shadow flags. |"
               }
             },
             {
@@ -244,7 +244,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7318
+                "offset": 7610
               }
             },
             {
@@ -257,7 +257,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7427
+                "offset": 7719
               }
             },
             {
@@ -270,7 +270,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7499
+                "offset": 7791
               }
             },
             {
@@ -284,7 +284,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7601
+                "offset": 7893
               }
             },
             {
@@ -298,7 +298,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7722
+                "offset": 8014
               }
             },
             {
@@ -312,7 +312,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7846
+                "offset": 8138
               }
             },
             {
@@ -325,7 +325,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7956
+                "offset": 8248
               }
             },
             {
@@ -341,7 +341,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8550
+                "offset": 8842
               }
             },
             {
@@ -354,7 +354,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8615
+                "offset": 8907
               }
             },
             {
@@ -367,7 +367,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8707
+                "offset": 8999
               }
             },
             {
@@ -383,7 +383,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8774
+                "offset": 9066
               }
             },
             {
@@ -399,7 +399,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8798
+                "offset": 9090
               }
             },
             {
@@ -415,7 +415,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8823
+                "offset": 9115
               }
             },
             {
@@ -431,7 +431,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8848
+                "offset": 9140
               }
             },
             {
@@ -447,7 +447,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8935
+                "offset": 9227
               }
             },
             {
@@ -460,7 +460,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9001
+                "offset": 9293
               }
             },
             {
@@ -476,7 +476,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9025
+                "offset": 9317
               }
             },
             {
@@ -493,7 +493,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9165
+                "offset": 9457
               }
             },
             {
@@ -509,7 +509,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9255
+                "offset": 9547
               }
             }
           ],
@@ -552,7 +552,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7318
+                "offset": 7610
               }
             },
             {
@@ -565,7 +565,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7427
+                "offset": 7719
               }
             },
             {
@@ -578,7 +578,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7499
+                "offset": 7791
               }
             },
             {
@@ -592,7 +592,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7601
+                "offset": 7893
               }
             },
             {
@@ -606,7 +606,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7722
+                "offset": 8014
               }
             },
             {
@@ -620,7 +620,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7846
+                "offset": 8138
               }
             },
             {
@@ -633,7 +633,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7956
+                "offset": 8248
               }
             },
             {
@@ -649,7 +649,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8550
+                "offset": 8842
               }
             },
             {
@@ -662,7 +662,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8615
+                "offset": 8907
               }
             },
             {
@@ -675,7 +675,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8707
+                "offset": 8999
               }
             },
             {
@@ -691,7 +691,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8774
+                "offset": 9066
               }
             },
             {
@@ -707,7 +707,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8798
+                "offset": 9090
               }
             },
             {
@@ -723,7 +723,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8823
+                "offset": 9115
               }
             },
             {
@@ -739,7 +739,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8848
+                "offset": 9140
               }
             },
             {
@@ -755,7 +755,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8935
+                "offset": 9227
               }
             },
             {
@@ -768,7 +768,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9001
+                "offset": 9293
               }
             },
             {
@@ -784,7 +784,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9025
+                "offset": 9317
               }
             },
             {
@@ -801,7 +801,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9165
+                "offset": 9457
               }
             },
             {
@@ -817,7 +817,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9255
+                "offset": 9547
               }
             }
           ],
@@ -860,7 +860,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7318
+                "offset": 7610
               }
             },
             {
@@ -873,7 +873,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7427
+                "offset": 7719
               }
             },
             {
@@ -886,7 +886,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7499
+                "offset": 7791
               }
             },
             {
@@ -900,7 +900,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7601
+                "offset": 7893
               }
             },
             {
@@ -914,7 +914,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7722
+                "offset": 8014
               }
             },
             {
@@ -928,7 +928,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7846
+                "offset": 8138
               }
             },
             {
@@ -941,7 +941,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7956
+                "offset": 8248
               }
             },
             {
@@ -957,7 +957,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8550
+                "offset": 8842
               }
             },
             {
@@ -970,7 +970,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8615
+                "offset": 8907
               }
             },
             {
@@ -983,7 +983,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8707
+                "offset": 8999
               }
             },
             {
@@ -999,7 +999,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8774
+                "offset": 9066
               }
             },
             {
@@ -1015,7 +1015,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8798
+                "offset": 9090
               }
             },
             {
@@ -1031,7 +1031,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8823
+                "offset": 9115
               }
             },
             {
@@ -1047,7 +1047,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8848
+                "offset": 9140
               }
             },
             {
@@ -1063,7 +1063,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8935
+                "offset": 9227
               }
             },
             {
@@ -1076,7 +1076,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9001
+                "offset": 9293
               }
             },
             {
@@ -1092,7 +1092,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9025
+                "offset": 9317
               }
             },
             {
@@ -1109,7 +1109,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9165
+                "offset": 9457
               }
             },
             {
@@ -1125,7 +1125,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9255
+                "offset": 9547
               }
             }
           ],
@@ -1168,7 +1168,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7318
+                "offset": 7610
               }
             },
             {
@@ -1181,7 +1181,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7427
+                "offset": 7719
               }
             },
             {
@@ -1194,7 +1194,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7499
+                "offset": 7791
               }
             },
             {
@@ -1208,7 +1208,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7601
+                "offset": 7893
               }
             },
             {
@@ -1222,7 +1222,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7722
+                "offset": 8014
               }
             },
             {
@@ -1236,7 +1236,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7846
+                "offset": 8138
               }
             },
             {
@@ -1249,7 +1249,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7956
+                "offset": 8248
               }
             },
             {
@@ -1265,7 +1265,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8550
+                "offset": 8842
               }
             },
             {
@@ -1278,7 +1278,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8615
+                "offset": 8907
               }
             },
             {
@@ -1291,7 +1291,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8707
+                "offset": 8999
               }
             },
             {
@@ -1307,7 +1307,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8774
+                "offset": 9066
               }
             },
             {
@@ -1323,7 +1323,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8798
+                "offset": 9090
               }
             },
             {
@@ -1339,7 +1339,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8823
+                "offset": 9115
               }
             },
             {
@@ -1355,7 +1355,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8848
+                "offset": 9140
               }
             },
             {
@@ -1371,7 +1371,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8935
+                "offset": 9227
               }
             },
             {
@@ -1384,7 +1384,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9001
+                "offset": 9293
               }
             },
             {
@@ -1400,7 +1400,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9025
+                "offset": 9317
               }
             },
             {
@@ -1417,7 +1417,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9165
+                "offset": 9457
               }
             },
             {
@@ -1433,7 +1433,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9255
+                "offset": 9547
               }
             },
             {
@@ -1446,7 +1446,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9836
+                "offset": 10128
               }
             },
             {
@@ -1459,7 +1459,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9949
+                "offset": 10241
               }
             }
           ],
@@ -1502,7 +1502,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7318
+                "offset": 7610
               }
             },
             {
@@ -1515,7 +1515,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7427
+                "offset": 7719
               }
             },
             {
@@ -1528,7 +1528,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7499
+                "offset": 7791
               }
             },
             {
@@ -1542,7 +1542,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7601
+                "offset": 7893
               }
             },
             {
@@ -1556,7 +1556,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7722
+                "offset": 8014
               }
             },
             {
@@ -1570,7 +1570,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7846
+                "offset": 8138
               }
             },
             {
@@ -1583,7 +1583,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7956
+                "offset": 8248
               }
             },
             {
@@ -1599,7 +1599,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8550
+                "offset": 8842
               }
             },
             {
@@ -1612,7 +1612,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8615
+                "offset": 8907
               }
             },
             {
@@ -1625,7 +1625,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8707
+                "offset": 8999
               }
             },
             {
@@ -1641,7 +1641,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8774
+                "offset": 9066
               }
             },
             {
@@ -1657,7 +1657,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8798
+                "offset": 9090
               }
             },
             {
@@ -1673,7 +1673,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8823
+                "offset": 9115
               }
             },
             {
@@ -1689,7 +1689,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8848
+                "offset": 9140
               }
             },
             {
@@ -1705,7 +1705,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 8935
+                "offset": 9227
               }
             },
             {
@@ -1718,7 +1718,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9001
+                "offset": 9293
               }
             },
             {
@@ -1734,7 +1734,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9025
+                "offset": 9317
               }
             },
             {
@@ -1751,7 +1751,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9165
+                "offset": 9457
               }
             },
             {
@@ -1767,7 +1767,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9255
+                "offset": 9547
               }
             },
             {
@@ -1781,7 +1781,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9494
+                "offset": 9786
               }
             },
             {
@@ -1795,7 +1795,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 9603
+                "offset": 9895
               }
             }
           ],
@@ -1838,7 +1838,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7318
+                "offset": 7610
               }
             },
             {
@@ -1851,7 +1851,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7427
+                "offset": 7719
               }
             },
             {
@@ -1864,7 +1864,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7499
+                "offset": 7791
               }
             },
             {
@@ -1878,7 +1878,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7601
+                "offset": 7893
               }
             },
             {
@@ -1892,7 +1892,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7722
+                "offset": 8014
               }
             },
             {
@@ -1906,7 +1906,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7846
+                "offset": 8138
               }
             },
             {
@@ -1919,7 +1919,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7956
+                "offset": 8248
               }
             },
             {
@@ -1932,7 +1932,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10364
+                "offset": 10656
               }
             },
             {
@@ -1945,7 +1945,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10382
+                "offset": 10674
               }
             },
             {
@@ -1958,7 +1958,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10401
+                "offset": 10693
               }
             },
             {
@@ -1971,7 +1971,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10421
+                "offset": 10713
               }
             },
             {
@@ -1984,7 +1984,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10451
+                "offset": 10743
               }
             },
             {
@@ -1997,7 +1997,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10487
+                "offset": 10779
               }
             },
             {
@@ -2010,7 +2010,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10511
+                "offset": 10803
               }
             },
             {
@@ -2023,7 +2023,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10537
+                "offset": 10829
               }
             },
             {
@@ -2036,7 +2036,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10561
+                "offset": 10853
               }
             },
             {
@@ -2049,7 +2049,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10588
+                "offset": 10880
               }
             },
             {
@@ -2062,7 +2062,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10617
+                "offset": 10909
               }
             },
             {
@@ -2075,7 +2075,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10662
+                "offset": 10954
               }
             },
             {
@@ -2091,7 +2091,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10690
+                "offset": 10982
               }
             },
             {
@@ -2104,7 +2104,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10716
+                "offset": 11008
               }
             },
             {
@@ -2117,7 +2117,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10733
+                "offset": 11025
               }
             },
             {
@@ -2133,7 +2133,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10757
+                "offset": 11049
               }
             },
             {
@@ -2149,7 +2149,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10791
+                "offset": 11083
               }
             },
             {
@@ -2165,7 +2165,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10824
+                "offset": 11116
               }
             }
           ],
@@ -2208,7 +2208,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7318
+                "offset": 7610
               }
             },
             {
@@ -2221,7 +2221,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7427
+                "offset": 7719
               }
             },
             {
@@ -2234,7 +2234,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7499
+                "offset": 7791
               }
             },
             {
@@ -2248,7 +2248,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7601
+                "offset": 7893
               }
             },
             {
@@ -2262,7 +2262,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7722
+                "offset": 8014
               }
             },
             {
@@ -2276,7 +2276,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7846
+                "offset": 8138
               }
             },
             {
@@ -2289,7 +2289,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7956
+                "offset": 8248
               }
             },
             {
@@ -2305,7 +2305,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10172
+                "offset": 10464
               }
             },
             {
@@ -2318,7 +2318,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10196
+                "offset": 10488
               }
             },
             {
@@ -2331,7 +2331,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10215
+                "offset": 10507
               }
             },
             {
@@ -2344,7 +2344,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 10235
+                "offset": 10527
               }
             }
           ],
@@ -2381,7 +2381,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7318
+                "offset": 7610
               }
             },
             {
@@ -2394,7 +2394,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7427
+                "offset": 7719
               }
             },
             {
@@ -2407,7 +2407,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7499
+                "offset": 7791
               }
             },
             {
@@ -2421,7 +2421,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7601
+                "offset": 7893
               }
             },
             {
@@ -2435,7 +2435,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7722
+                "offset": 8014
               }
             },
             {
@@ -2449,7 +2449,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7846
+                "offset": 8138
               }
             },
             {
@@ -2462,7 +2462,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7956
+                "offset": 8248
               }
             },
             {
@@ -2476,7 +2476,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11030
+                "offset": 11322
               }
             },
             {
@@ -2490,7 +2490,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11107
+                "offset": 11399
               }
             },
             {
@@ -2504,7 +2504,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11200
+                "offset": 11492
               }
             },
             {
@@ -2517,7 +2517,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11278
+                "offset": 11570
               }
             },
             {
@@ -2530,7 +2530,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11308
+                "offset": 11600
               }
             },
             {
@@ -2543,7 +2543,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11340
+                "offset": 11632
               }
             },
             {
@@ -2556,7 +2556,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11364
+                "offset": 11656
               }
             },
             {
@@ -2569,7 +2569,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11390
+                "offset": 11682
               }
             },
             {
@@ -2582,7 +2582,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11417
+                "offset": 11709
               }
             },
             {
@@ -2595,7 +2595,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11446
+                "offset": 11738
               }
             },
             {
@@ -2611,7 +2611,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11491
+                "offset": 11783
               }
             },
             {
@@ -2627,7 +2627,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11524
+                "offset": 11816
               }
             }
           ],
@@ -2664,7 +2664,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7318
+                "offset": 7610
               }
             },
             {
@@ -2677,7 +2677,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7427
+                "offset": 7719
               }
             },
             {
@@ -2690,7 +2690,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7499
+                "offset": 7791
               }
             },
             {
@@ -2704,7 +2704,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7601
+                "offset": 7893
               }
             },
             {
@@ -2718,7 +2718,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7722
+                "offset": 8014
               }
             },
             {
@@ -2732,7 +2732,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7846
+                "offset": 8138
               }
             },
             {
@@ -2745,7 +2745,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7956
+                "offset": 8248
               }
             },
             {
@@ -2759,7 +2759,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11030
+                "offset": 11322
               }
             },
             {
@@ -2773,7 +2773,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11107
+                "offset": 11399
               }
             },
             {
@@ -2787,7 +2787,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11200
+                "offset": 11492
               }
             },
             {
@@ -2800,7 +2800,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11278
+                "offset": 11570
               }
             },
             {
@@ -2813,7 +2813,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11308
+                "offset": 11600
               }
             },
             {
@@ -2826,7 +2826,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11340
+                "offset": 11632
               }
             },
             {
@@ -2839,7 +2839,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11364
+                "offset": 11656
               }
             },
             {
@@ -2852,7 +2852,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11390
+                "offset": 11682
               }
             },
             {
@@ -2865,7 +2865,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11417
+                "offset": 11709
               }
             },
             {
@@ -2878,7 +2878,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11446
+                "offset": 11738
               }
             },
             {
@@ -2894,7 +2894,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11491
+                "offset": 11783
               }
             },
             {
@@ -2910,7 +2910,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11524
+                "offset": 11816
               }
             }
           ],
@@ -2947,7 +2947,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7318
+                "offset": 7610
               }
             },
             {
@@ -2960,7 +2960,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7427
+                "offset": 7719
               }
             },
             {
@@ -2973,7 +2973,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7499
+                "offset": 7791
               }
             },
             {
@@ -2987,7 +2987,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7601
+                "offset": 7893
               }
             },
             {
@@ -3001,7 +3001,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7722
+                "offset": 8014
               }
             },
             {
@@ -3015,7 +3015,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7846
+                "offset": 8138
               }
             },
             {
@@ -3028,7 +3028,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7956
+                "offset": 8248
               }
             },
             {
@@ -3042,7 +3042,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11030
+                "offset": 11322
               }
             },
             {
@@ -3056,7 +3056,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11107
+                "offset": 11399
               }
             },
             {
@@ -3070,7 +3070,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11200
+                "offset": 11492
               }
             },
             {
@@ -3083,7 +3083,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11278
+                "offset": 11570
               }
             },
             {
@@ -3096,7 +3096,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11308
+                "offset": 11600
               }
             },
             {
@@ -3109,7 +3109,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11340
+                "offset": 11632
               }
             },
             {
@@ -3122,7 +3122,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11364
+                "offset": 11656
               }
             },
             {
@@ -3135,7 +3135,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11390
+                "offset": 11682
               }
             },
             {
@@ -3148,7 +3148,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11417
+                "offset": 11709
               }
             },
             {
@@ -3161,7 +3161,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11446
+                "offset": 11738
               }
             },
             {
@@ -3177,7 +3177,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11491
+                "offset": 11783
               }
             },
             {
@@ -3193,7 +3193,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11524
+                "offset": 11816
               }
             },
             {
@@ -3206,7 +3206,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11714
+                "offset": 12006
               }
             }
           ],
@@ -3243,7 +3243,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7318
+                "offset": 7610
               }
             },
             {
@@ -3256,7 +3256,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7427
+                "offset": 7719
               }
             },
             {
@@ -3269,7 +3269,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7499
+                "offset": 7791
               }
             },
             {
@@ -3283,7 +3283,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7601
+                "offset": 7893
               }
             },
             {
@@ -3297,7 +3297,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7722
+                "offset": 8014
               }
             },
             {
@@ -3311,7 +3311,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7846
+                "offset": 8138
               }
             },
             {
@@ -3324,7 +3324,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7956
+                "offset": 8248
               }
             },
             {
@@ -3337,7 +3337,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11885
+                "offset": 12177
               }
             },
             {
@@ -3350,7 +3350,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11913
+                "offset": 12205
               }
             },
             {
@@ -3363,7 +3363,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11943
+                "offset": 12235
               }
             },
             {
@@ -3376,7 +3376,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 11981
+                "offset": 12273
               }
             },
             {
@@ -3392,7 +3392,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 12013
+                "offset": 12305
               }
             },
             {
@@ -3406,7 +3406,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 12134
+                "offset": 12426
               }
             }
           ],
@@ -3443,7 +3443,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7318
+                "offset": 7610
               }
             },
             {
@@ -3456,7 +3456,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7427
+                "offset": 7719
               }
             },
             {
@@ -3469,7 +3469,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7499
+                "offset": 7791
               }
             },
             {
@@ -3483,7 +3483,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7601
+                "offset": 7893
               }
             },
             {
@@ -3497,7 +3497,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7722
+                "offset": 8014
               }
             },
             {
@@ -3511,7 +3511,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7846
+                "offset": 8138
               }
             },
             {
@@ -3524,7 +3524,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 7956
+                "offset": 8248
               }
             },
             {
@@ -3540,7 +3540,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 12300
+                "offset": 12592
               }
             },
             {
@@ -3556,7 +3556,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 12327
+                "offset": 12619
               }
             },
             {
@@ -3572,7 +3572,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 12368
+                "offset": 12660
               }
             },
             {
@@ -3588,7 +3588,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 12401
+                "offset": 12693
               }
             },
             {
@@ -3604,7 +3604,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 12442
+                "offset": 12734
               }
             },
             {
@@ -3621,7 +3621,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/root-api.d.ts",
-                "offset": 12576
+                "offset": 12868
               }
             }
           ],

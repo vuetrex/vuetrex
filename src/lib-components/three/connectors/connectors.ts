@@ -2,14 +2,15 @@ import * as THREE from 'three'
 import type { Element3d } from '@/lib-components/three/element3d.js'
 import type { VuetrexStage } from '@/lib-components/three/stage.js'
 import { stableValue } from '@/lib-components/connectors/compiler/evaluator.js'
-import { resolveConnectorRecord } from '@/lib-components/connectors/compiler/resolver.js'
+import { prepareConnectorRecord } from '@/lib-components/connectors/compiler/resolver.js'
 import { StrokeBackend } from '@/lib-components/connectors/runtime/StrokeBackend.js'
 import { ParticleBridge } from '@/lib-components/connectors/runtime/ParticleBridge.js'
 import { GeometryBridge } from '@/lib-components/connectors/runtime/GeometryBridge.js'
 import { isGeometrySource } from '@/lib-components/geometry/graph.js'
 import type { GeometrySource } from '@/lib-components/geometry/types.js'
 import { isParticleSource } from '@/lib-components/particles/graph.js'
-import { connectorStrategySnapshot } from '@/lib-components/connectors/strategies/index.js'
+import { coordinateRoutes } from '@/lib-components/connectors/strategies/coordinated.js'
+import { connectorStrategySnapshot, orthogonalStrategy } from '@/lib-components/connectors/strategies/index.js'
 import { connectorAppearanceSnapshot } from '@/lib-components/connectors/appearance.js'
 import type {
     AuthoredConnectorPlan,
@@ -43,6 +44,7 @@ interface OwnerState {
     readonly ownerId: string
     scope: string
     plan: AuthoredConnectorPlan
+    coordinated: ReturnType<typeof coordinateRoutes>
     resolved: Map<string, ResolvedConnectorNetwork>
     bundles: Map<string, ResolvedConnectorNetwork>
     missing: Map<string, readonly string[]>
@@ -107,6 +109,7 @@ export class Connectors {
             ownerId,
             scope,
             plan,
+            coordinated: new Map(),
             resolved: new Map(),
             bundles: new Map(),
             missing: new Map(),
@@ -117,7 +120,10 @@ export class Connectors {
         owner.interaction = interaction
         owner.parameters = parameters
         this.owners.set(ownerId, owner)
-        if (!sameRoutes) this.resolvePeerGroups(changedPeerGroups)
+        if (!sameRoutes) {
+            this.resolveOwner(owner)
+            this.resolvePeerGroups(changedPeerGroups, ownerId)
+        }
         this.refreshOutputs()
     }
 
@@ -154,7 +160,7 @@ export class Connectors {
                     affected.add(record.key)
                 }
             }
-            if (affected.size) {
+            if (affected.size || owner.plan.records.some(record => this.isCoordinated(record))) {
                 this.resolveOwner(owner, affected)
                 changed = true
             }
@@ -314,31 +320,43 @@ export class Connectors {
         const activeKeys = new Set(owner.plan.records.map(record => record.key))
         for (const key of [...owner.resolved.keys()]) if (!activeKeys.has(key)) owner.resolved.delete(key)
         for (const key of [...owner.missing.keys()]) if (!activeKeys.has(key)) owner.missing.delete(key)
-        for (const record of owner.plan.records) {
-            if (only && !only.has(record.key)) continue
-            const result = resolveConnectorRecord(
-                this.stage,
-                owner.ownerId,
-                record,
-                this.automaticLane(owner.ownerId, record),
-                this.strategies.get(record.routing.strategy) ?? this.strategies.get('orthogonal')!,
-            )
-            if (!result.network) {
+        const prepared = owner.plan.records.filter(record => !only || only.has(record.key) || this.isCoordinated(record)).map(record => ({
+            record,
+            result: prepareConnectorRecord(this.stage, owner.ownerId, record, this.automaticLane(owner.ownerId, record)),
+        }))
+        const coordinated = coordinateRoutes(prepared.flatMap(({ record, result }) =>
+            result.context && this.isCoordinated(record)
+                && [result.context.from, result.context.to].every(endpoint =>
+                    Math.abs(endpoint.normal.y) < 1e-7 && Math.max(Math.abs(endpoint.normal.x), Math.abs(endpoint.normal.z)) > 1 - 1e-7)
+                ? [{ key: record.key, record, context: result.context }] : []), owner.coordinated)
+        owner.coordinated = coordinated
+        for (const { record, result } of prepared) {
+            if (only && !only.has(record.key) && !this.isCoordinated(record)) continue
+            if (!result.resolve) {
                 owner.resolved.delete(record.key)
                 owner.missing.set(record.key, result.missing)
                 continue
             }
+            const planned = coordinated.get(record.key)
+            const network = result.resolve(planned ? { resolve: () => ({ points: planned.points }) }
+                : this.strategies.get(record.routing.strategy) ?? this.strategies.get('orthogonal')!, planned?.context)
             const prior = owner.resolved.get(record.key)
-            if (prior?.routeSignature !== result.network.routeSignature) {
-                owner.resolved.set(record.key, result.network)
+            if (prior?.routeSignature !== network.routeSignature) {
+                owner.resolved.set(record.key, network)
                 this.routeBuildCount++
             }
             owner.missing.delete(record.key)
         }
     }
 
-    private resolvePeerGroups(groupKeys: ReadonlySet<string>): void {
+    private isCoordinated(record: AuthoredConnectorRecord): boolean {
+        return record.topology === 'edge' && record.routing.lane === 'auto'
+            && record.routing.strategy === 'orthogonal' && this.strategies.get('orthogonal') === orthogonalStrategy
+    }
+
+    private resolvePeerGroups(groupKeys: ReadonlySet<string>, exceptOwner?: string): void {
         for (const owner of this.owners.values()) {
+            if (owner.ownerId === exceptOwner) continue
             const keys = new Set(owner.plan.records.filter(record => groupKeys.has(peerGroupKey(record))).map(record => record.key))
             if (keys.size) this.resolveOwner(owner, keys)
         }

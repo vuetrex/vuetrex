@@ -132,7 +132,8 @@ export function connectorStrategySnapshot(): ReadonlyMap<string, ConnectorRuntim
 }
 
 registerRuntimeStrategy('direct', new DirectStrategy())
-registerRuntimeStrategy('orthogonal', new OrthogonalStrategy())
+export const orthogonalStrategy: ConnectorRuntimeStrategy = new OrthogonalStrategy()
+registerRuntimeStrategy('orthogonal', orthogonalStrategy)
 registerRuntimeStrategy('bezier', new BezierStrategy())
 registerRuntimeStrategy('spline', new SplineStrategy())
 registerRuntimeStrategy('manual', new ManualStrategy())

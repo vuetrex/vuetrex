@@ -275,7 +275,12 @@ bias; that affects only reflection-pass clipping, not the floor's world position
 
 Built-in strategies are orthogonal, direct, Bezier, spline, and manual. Strategy inputs are
 pure endpoint, obstacle, waypoint, elevation, clearance, lane, and enclosing-scale values. Orthogonal ground routing
-uses deterministic bounded obstacle search. Buses resolve as route networks: semantic member keys own stable
+coordinates automatic-lane edges within each connector host: destination-ordered face ports, nearby parallel corridors,
+and a bounded rerouting pass that penalizes crossings, overlaps, bends, distance, and runs near Z-side caption margins.
+Free-space gap centers are preferred corridor tracks. Valid previous paths reserve their corridors and are replaced
+only to improve length, bends, conflicts, or caption clearance, rather than cosmetic recentering. Explicit ports remain fixed; numeric
+lanes and custom strategies keep independent routing. Moving an obstacle also replans the coordinated routes.
+Buses resolve as route networks: semantic member keys own stable
 source/trunk/branch runs, junctions, and terminal traversals. Bundles combine their members' real networks; the
 separate highway router is not approximated by an averaged presentation path. Appearance factories opt into one
 traversal or the whole network, and public route positions are immutable tuples. `stage.connectorDiagnostics()` reports authored/resolved counts,

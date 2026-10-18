@@ -123,9 +123,32 @@ item; the stroke colour comes from that same item.
   </ExampleTabs>
 </ClientOnly>
 
-`direct` is the shortest route. `orthogonal` produces axis-aligned runs and can avoid stage-node obstacles. `bezier`
+`direct` is the shortest route. `orthogonal` produces axis-aligned runs and can avoid stage-node obstacles.
+With the default automatic lanes, edges in one `<vx-connectors>` host are planned together: automatic attachment
+points are spaced by destination, related routes favor nearby parallel corridors, and crossings and overlaps carry
+extra cost. Main runs favor the middle of gaps and leave room for captions on either Z side of a node;
+short endpoint approaches may still cross that margin. Clear straight runs take priority over centering or corridor reuse,
+and bend costs include the endpoint approaches. Existing clear routes stay in place unless a replacement improves
+length, bends, conflicts, or caption clearance; unrelated changes do not reshuffle routes just to recenter them. Planning is bounded and does not guarantee a crossing-free diagram. No manual routing is required.
+Explicit ports stay fixed; numeric lanes retain independent routing. `bezier`
 uses endpoint normals as curve handles, while `spline` creates a smooth route through raised lead and midpoint
 controls. `manual` is available when the application supplies every intermediate waypoint explicitly.
+
+Set `connectorLaneSpacing` once on the scene to control automatic lanes:
+
+```vue
+<vuetrex :settings="{ connectorLaneSpacing: 0 }">
+  <!-- Your nodes and vx-connectors -->
+</vuetrex>
+```
+
+`0` collapses automatic attachment lanes to face centers and allows overlapping corridor strokes, including return
+traffic. Shared-trunk joins are treated as junctions rather than crossings, and staggered endpoints use the same
+row/column corridor center. Connections between the same attachments with matching clearance and elevation reuse the same path in either direction, including bends.
+A positive value such as `0.05` requests that spacing in world units; attachment spacing is capped to fit
+node faces. Omit the setting to retain the default spacing. Obstacle/caption clearance and crossing avoidance still
+apply. Explicit numeric `route({ lane: ... })` choices keep their existing offsets. Like other root settings,
+configure this when creating the scene.
 
 ## Map a keyed data collection
 

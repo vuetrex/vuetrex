@@ -7,9 +7,9 @@
         <vx-composer
             preset="studio"
             quality="high"
-            :bloom="{ mode: 'selected', strength: 0.35, radius: 0.3, threshold: 0 }"
+            :bloom="{ mode: 'selected', strength: 0.15, radius: 0.5, threshold: 0 }"
         />
-        <vx-layer elevation="0.1">
+        <vx-layer elevation="0.1" gap="3">
           <vx-row>
             <VNode :body="text" header="Camera" :footer="footer1" id="node1">
               <vx-port name="trigger" face="front" :at="[0.5, 0.1]"/>
@@ -18,53 +18,27 @@
             <VNode body="" header="Config" :footer="footer2" id="node2">
               <vx-port name="trigger" face="front" :at="[0.5, 0.1]"/>
             </VNode>
-            <VNode body="" header="Composer" id="node3"/>
+            <VNode body="" header="Composer" id="node3" :footer="footer3">
+              <vx-port name="trigger" face="front" :at="[0.5, 0.1]"/>
+            </VNode>
           </vx-row>
           <vx-row :gap="1.4">
-            <VColumns id="c1">
-              <vx-port name="left" face="left" :at="[0.5, 0.1]"/>
-              <vx-port name="back" face="back" :at="[0.5, 0.1]"/>
-              <vx-particles
-                id="saturn-particles"
-                :graph="saturnRings"
-                anchor="origin"
-                :paused="particlesPaused"
-                :time-scale="particleSpeed"
-                :interactive="false"
-                :effects="{ bloom: 'include' }"
-                :participates-in-layout="false"
-              />
+            <vx-layer scale="0.75">
+            <VColumns id="c1" >
+              <vx-port name="left"  face="left"  :at="[0.5, 0.1]"/>
+              <vx-port name="back"  face="back"  :at="[0.5, 0.1]"/>
+              <vx-port name="right" face="right" :at="[0.5, 0.1]"/>
             </VColumns>
+            </vx-layer>
           </vx-row>
 
         </vx-layer>
         <vx-connectors scope="workshop" appearance="secondary">
           <vx-edge key="c-n1" from="c1.left" to="node1.trigger"/>
           <vx-edge key="c-n2" from="c1.back" to="node2.trigger"/>
+          <vx-edge key="c-n3" from="c1.right" to="node3.trigger"/>
         </vx-connectors>
       </vuetrex>
-    </section>
-    <section class="particle-controls" aria-label="Particle controls">
-      <div class="particle-summary">
-        <h1>Saturn swarm</h1>
-        <p>{{ particleCount.toLocaleString() }} particles orbiting in three luminous bands.</p>
-      </div>
-      <label>
-        Particle count
-        <select v-model.number="particleCount">
-          <option :value="60000">60,000</option>
-          <option :value="300000">300,000</option>
-          <option :value="600000">600,000</option>
-          <option :value="1000000">1,000,000</option>
-        </select>
-      </label>
-      <label>
-        Orbit speed · {{ particleSpeed.toFixed(1) }}×
-        <input v-model.number="particleSpeed" type="range" min="0.1" max="3" step="0.1" />
-      </label>
-      <button type="button" @click="particlesPaused = !particlesPaused">
-        {{ particlesPaused ? 'Resume particles' : 'Pause particles' }}
-      </button>
     </section>
   </main>
 </template>
@@ -75,7 +49,6 @@ import {defineVxStyleSheet} from "@/lib-components";
 import VColumns from './things/VColumns.vue'
 import VNode from './things/VNode.vue'
 import {ref, reactive, computed, onBeforeUnmount} from 'vue';
-import {workshopOrbitGraph, registerWorkshopGpuOrbits} from './gpuOrbits.js';
 import * as THREE from 'three';
 
 const settings: VxSettings = {
@@ -140,21 +113,14 @@ function initStage(stage: VxStage) {
   })
 }
 
-//--------- particles --------------
-
-const unregisterGpuOrbits = registerWorkshopGpuOrbits()
-const particleCount = ref(300000)
-const particleSpeed = ref(1)
-const particlesPaused = ref(false)
-const saturnRings = computed(() => workshopOrbitGraph(particleCount.value))
-onBeforeUnmount(unregisterGpuOrbits)
-
 //--------- nodes -------
 
 const footer1 = ref("")
 const footer2 = ref("")
+const footer3 = ref("")
 const n1 = ref(0)
 const n2 = ref(0)
+footer3.value = "Running"
 
 const timer = setInterval(() => {
   footer1.value = "Loading: " + (n1.value++) + "%"
@@ -196,29 +162,6 @@ onBeforeUnmount(() => clearInterval(timer))
   max-width: 1400px;
   margin: 0 auto;
 }
-.particle-controls {
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 1rem 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.25rem;
-  align-items: center;
-  text-align: left;
-}
-.particle-summary { flex: 1; min-width: 240px; }
-.particle-summary h1 { margin: 0; font-size: 1.3rem; }
-.particle-summary p { margin: 0.35rem 0 0; color: #65717b; font-size: 0.9rem; }
-.particle-controls label { display: grid; gap: 0.4rem; font-size: 0.85rem; }
-.particle-controls select, .particle-controls button {
-  border: 1px solid #c9d1d8;
-  border-radius: 6px;
-  padding: 0.5rem 0.7rem;
-  background: white;
-  color: #18232c;
-  font: inherit;
-}
-.particle-controls input { accent-color: #427cc2; }
 @media (max-width: 700px) {
   .workshop { padding-inline: 0; }
   .back { left: 0.8rem; }

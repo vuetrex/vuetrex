@@ -98,6 +98,10 @@ export interface VxSettings {
      * @default 0xa0ffff
      */
     connectorColor?: number
+    /** Preferred spacing between automatic connector lanes in world units, capped at node faces to fit. Zero collapses attachment lanes and allows shared corridors; explicit numeric lanes are unchanged.
+     * @default undefined (automatic spacing)
+     */
+    connectorLaneSpacing?: number
     /** Floor caption and grid color.
      * @default 0xffffff
      */

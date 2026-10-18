@@ -201,22 +201,45 @@ function appendPolyline(
     const visibleEnd = length - trimEnd
     if (visibleEnd <= trimStart) return
     let distance = 0
+    let previousDirection: THREE.Vector3 | undefined
+    let previousReachesEnd = false
     for (let index = 1; index < points.length; index++) {
         const from = points[index - 1], to = points[index]
         const segmentLength = from.distanceTo(to)
         if (segmentLength > EPSILON) {
             const direction = to.clone().sub(from).multiplyScalar(1 / segmentLength)
+            let reachesEnd = false
             // Clip the original dash spans, so reserving marker space never shifts the dash pattern.
             for (const [start, end] of dashSpans(from, to, dash)) {
                 const startDistance = Math.max(distance + from.distanceTo(start), trimStart)
                 const endDistance = Math.min(distance + from.distanceTo(end), visibleEnd)
                 if (endDistance <= startDistance) continue
+                if (previousReachesEnd && previousDirection && Math.abs(startDistance - distance) <= EPSILON
+                    && previousDirection.clone().cross(direction).lengthSq() > EPSILON) {
+                    appendBend(vertices, from, previousDirection, width, offset)
+                }
                 appendRibbon(vertices,
                     from.clone().addScaledVector(direction, startDistance - distance),
                     from.clone().addScaledVector(direction, endDistance - distance), width, offset)
+                reachesEnd = Math.abs(endDistance - distance - segmentLength) <= EPSILON
             }
+            previousDirection = direction
+            previousReachesEnd = reachesEnd
         }
         distance += segmentLength
+    }
+}
+
+/** Fill the gap between adjoining ribbons without adding another mesh or material. */
+function appendBend(vertices: number[], point: THREE.Vector3, tangent: THREE.Vector3, width: number, offset: number): void {
+    const center = point.clone().add(new THREE.Vector3(0, offset, 0))
+    const side = ribbonSide(tangent)
+    const rim = (angle: number) => center.clone()
+        .addScaledVector(tangent, Math.cos(angle) * width / 2)
+        .addScaledVector(side, Math.sin(angle) * width / 2)
+    const steps = 16
+    for (let index = 0; index < steps; index++) {
+        pushTriangle(vertices, center, rim(index * Math.PI * 2 / steps), rim((index + 1) * Math.PI * 2 / steps))
     }
 }
 

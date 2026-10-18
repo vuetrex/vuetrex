@@ -7,6 +7,7 @@ import { resolvePort, declaredPortDefinition } from '@/lib-components/connectors
 import { stableValue } from '@/lib-components/connectors/compiler/evaluator.js'
 import type {
     AuthoredConnectorRecord,
+    ConnectorRuntimeStrategyContext,
     ConnectorRouteJunction,
     ConnectorRouteRun,
     ConnectorTerminalTraversal,
@@ -25,18 +26,21 @@ import type { ConnectorRuntimeStrategy } from '@/lib-components/connectors/compi
 
 const EPSILON = 1e-8
 
-export interface ConnectorResolveResult<Item = unknown> {
-    readonly network?: ResolvedConnectorNetwork<Item>
-    readonly missing: readonly string[]
-}
+export type PreparedConnectorRecord<Item = unknown> =
+    | { readonly missing: readonly string[]; readonly context?: undefined; readonly resolve?: undefined }
+    | { readonly missing?: undefined; readonly context: ConnectorRuntimeStrategyContext
+        readonly resolve: (strategy: ConnectorRuntimeStrategy, context?: ConnectorRuntimeStrategyContext) => ResolvedConnectorNetwork<Item> }
 
-export function resolveConnectorRecord<Item>(
+export function prepareConnectorRecord<Item>(
     stage: VuetrexStage,
     ownerId: string,
     record: AuthoredConnectorRecord<Item>,
     automaticLane: number,
-    strategy: ConnectorRuntimeStrategy,
-): ConnectorResolveResult<Item> {
+): PreparedConnectorRecord<Item> {
+    const laneSpacing = stage.settings.connectorLaneSpacing
+    if (laneSpacing !== undefined && (!Number.isFinite(laneSpacing) || laneSpacing < 0)) {
+        throw new RangeError('connectorLaneSpacing must be a finite nonnegative number.')
+    }
     const fromHint = endpointCenter(stage, record.from)
     const targetHints = record.to.map(target => endpointCenter(stage, target))
     const missing: string[] = []
@@ -69,40 +73,32 @@ export function resolveConnectorRecord<Item>(
     const clearance = record.routing.clearance
         ?? Math.max(0.08 * scale, (stage.boxDistance ?? 1) * 0.28 * scale)
     const lane = record.routing.lane === 'auto' ? automaticLane : record.routing.lane
-    const laneDistance = finite(lane, 0) * (stage.boxDistance ?? 1) * 0.34 * scale
+    const laneDistance = finite(lane, 0) * (record.routing.lane === 'auto' && laneSpacing !== undefined
+        ? laneSpacing : (stage.boxDistance ?? 1) * 0.34 * scale)
     const waypoints = record.routing.waypoints.map(waypoint => resolveWaypoint(stage, waypoint))
     const excludedIds = new Set([from.nodeId, ...targets.map(target => target.nodeId)].filter(Boolean) as string[])
     const obstacles = resolveObstacles(stage, record.routing.obstacles, excludedIds, clearance)
 
-    const resolved = record.topology === 'bus'
-        ? resolveBus(ownerId, record, from, targets, scale, clearance, laneDistance)
-        : resolveEdge(ownerId, record, from, targets[0], scale, clearance, laneDistance, waypoints, obstacles, strategy)
-    return Object.freeze({ network: resolved, missing: Object.freeze([]) })
+    const context: ConnectorRuntimeStrategyContext = {
+        from, to: targets[0], clearance, laneDistance, laneSpacing, elevation: record.routing.elevation * scale,
+        waypoints, obstacles, scale,
+    }
+    return {
+        context,
+        resolve: (strategy, planned = context) => record.topology === 'bus'
+            ? resolveBus(ownerId, record, from, targets, scale, clearance, laneDistance)
+            : resolveEdge(ownerId, record, planned, strategy),
+    }
 }
 
 function resolveEdge<Item>(
     ownerId: string,
     record: AuthoredConnectorRecord<Item>,
-    from: ResolvedConnectorEndpoint,
-    to: ResolvedConnectorEndpoint,
-    scale: number,
-    clearance: number,
-    laneDistance: number,
-    waypoints: readonly THREE.Vector3[],
-    obstacles: readonly THREE.Box3[],
+    context: ConnectorRuntimeStrategyContext,
     strategy: ConnectorRuntimeStrategy,
 ): ResolvedConnectorNetwork<Item> {
-    const result = strategy.resolve({
-        from,
-        to,
-        clearance,
-        laneDistance,
-        elevation: record.routing.elevation * scale,
-        waypoints,
-        obstacles,
-        scale,
-    })
-    const points = freezePoints(result.points)
+    const { from, to, scale, laneDistance } = context
+    const points = freezePoints(strategy.resolve(context).points)
     const fromKey = `${record.key}:terminal:from`
     const toKey = `${record.key}:terminal:to:0`
     const run: ConnectorRouteRun = Object.freeze({
@@ -438,6 +434,8 @@ function resolveObstacles(
             const element = object.userData.el as Element3d | undefined
             if (!element || seen.has(element) || excludedIds.has(element.node.id) || !object.visible) return
             seen.add(element)
+            // Layout containers enclose their children; they are not solid routing obstacles.
+            if ('isGroupNode' in element.node && element.node.isGroupNode) return
             const box = boundsOf(element)
             if (!box.isEmpty()) bounds.push(box.expandByScalar(clearance))
         })
