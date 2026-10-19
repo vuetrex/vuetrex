@@ -13,8 +13,8 @@ const placement = computed(() => ({
 }))
 const services = { position: new Vector3(2, 0, 0), orientation: new Quaternion(), scale: new Vector3(1, 1, 1) }
 const styles = defineVxStyleSheet({ common: { connectors: {
-  network: { routeStrategy: 'bezier', strokeColor: '#88dce8', strokeWidth: 0.035 },
-  water: { routeStrategy: 'orthogonal', clearance: 0.35, strokeColor: '#6ea5ff', strokeWidth: 0.025 },
+  network: { routeStrategy: 'bezier', strokeColor: '#4c7fb2', strokeWidth: 0.035 },
+  water: { routeStrategy: 'orthogonal', clearance: 0.35, strokeColor: '#2a5cb2', strokeWidth: 0.025 },
 } } })
 </script>
 
@@ -24,7 +24,7 @@ const styles = defineVxStyleSheet({ common: { connectors: {
       <button @click="rotated = !rotated">{{ rotated ? 'Straighten cafe' : 'Rotate cafe 45°' }}</button>
       <button @click="wide = !wide">{{ wide ? 'Narrow cafe' : 'Widen cafe' }}</button>
     </div>
-    <Vuetrex height="380px" :sheets="[styles]" :settings="{ backgroundColor: 0x101719, floorMirror: false, shadows: false }">
+    <Vuetrex height="380px" :sheets="[styles]">
       <vx-group :placement="placement">
         <Cafe3D id="cafe" :width="wide ? 2.6 : 1.8">
           <template #ports>
@@ -36,18 +36,18 @@ const styles = defineVxStyleSheet({ common: { connectors: {
         </Cafe3D>
       </vx-group>
       <vx-layer :placement="services" :gap="0.8">
-        <vx-box id="router" text="Router" :height="0.5" :size="0.8" :material="{ color: '#387e8c' }" />
-        <vx-box id="pump" text="Water" :height="0.5" :size="0.8" :material="{ color: '#4167a0' }" />
+        <vx-box id="router" text="Router" :height="0.5" :size="0.8" :material="{ color: '#2a5cb2' }" />
+        <vx-box id="pump" text="Water" :height="0.5" :size="0.8" :material="{ color: '#333333' }" />
       </vx-layer>
       <vx-connectors scope="utilities" appearance="water">
         <vx-edge key="water-cafe" from="pump" to="cafe.waterMain" />
-        <vx-edge key="delivery-cafe" from="router" to="cafe.delivery" stroke-color="#e8b77d" />
+        <vx-edge key="delivery-cafe" from="router" to="cafe.delivery" stroke-color="#d4a12a" />
       </vx-connectors>
     </Vuetrex>
   </div>
 </template>
 
 <style scoped>
-.template-controls { display: flex; gap: 0.6rem; padding: 0.75rem; background: #182225; }
-button { padding: 0.4rem 0.7rem; border: 1px solid #628490; border-radius: 6px; color: #ecf6fa; }
+.template-controls { display: flex; gap: 0.6rem; padding: 0.75rem; background: #f0f0f0; }
+button { padding: 0.4rem 0.7rem; border: 1px solid #b8b8b8; border-radius: 6px; color: #2c3e50; }
 </style>

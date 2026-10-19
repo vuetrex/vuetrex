@@ -1,4 +1,4 @@
-import { watchScene } from '../diagnostics/sceneErrors.js'
+import { runSceneOperation, watchScene } from '../diagnostics/sceneErrors.js'
 import { markRaw, shallowReactive, watch, type WatchStopHandle } from 'vue'
 import { Color } from 'three'
 import { compileConnectors } from '@/lib-components/connectors/compiler/evaluator.js'
@@ -40,6 +40,8 @@ let connectorOwnerSequence = 0
 export class ConnectorGraphHost extends StageDeclaration {
     declare protected state: ConnectorGraphHostState
     readonly ownerId = `connector-owner:${++connectorOwnerSequence}`
+    private pendingReconcile?: () => void
+    private reconcileQueued = false
     private stopHandle?: WatchStopHandle
     readonly isEdgeDeclaration: boolean = false
     declarationKey?: string
@@ -150,21 +152,35 @@ export class ConnectorGraphHost extends StageDeclaration {
             return { plan, scope: this.state.scope ?? this.ownerId, parameters,
                 interactive: this.state.interactive || children.some(child => child.state.interactive) }
         }, result => {
-            if (!result) { this.stage.connectors.removeOwner(this.ownerId); return }
-            this.stage.connectors.reconcile(this.ownerId, result.plan, {
-                interactive: result.interactive,
-                dispatch: (type, hit, event) => {
-                    this.dispatch(type, hit, event)
-                    if (!this.isEdgeDeclaration) {
-                        const child = this.getHostChildren().find(child => child instanceof ConnectorGraphHost && child.declarationKey === hit.key) as ConnectorGraphHost | undefined
-                        child?.dispatch(type, hit, event)
-                    }
-                },
-            }, result.parameters, result.scope)
+            // Graphs may be declared before descendant mesh effects have run.
+            // Commit once after the complete Vue layout flush, not for each partial scene.
+            this.pendingReconcile = () => {
+                if (!result) { this.stage.connectors.removeOwner(this.ownerId); return }
+                this.stage.connectors.reconcile(this.ownerId, result.plan, {
+                    interactive: result.interactive,
+                    dispatch: (type, hit, event) => {
+                        this.dispatch(type, hit, event)
+                        if (!this.isEdgeDeclaration) {
+                            const child = this.getHostChildren().find(child => child instanceof ConnectorGraphHost && child.declarationKey === hit.key) as ConnectorGraphHost | undefined
+                            child?.dispatch(type, hit, event)
+                        }
+                    },
+                }, result.parameters, result.scope)
+            }
+            if (!this.reconcileQueued) {
+                this.reconcileQueued = true
+                queueMicrotask(() => {
+                    this.reconcileQueued = false
+                    const reconcile = this.pendingReconcile
+                    this.pendingReconcile = undefined
+                    if (reconcile) runSceneOperation(this, 'effect', reconcile)
+                })
+            }
         }, { immediate: true, flush: 'post' })
     }
 
     onRemoved(): void {
+        this.pendingReconcile = undefined
         this.stopHandle?.()
         this.stopHandle = undefined
         this.stage.connectors.removeOwner(this.ownerId)

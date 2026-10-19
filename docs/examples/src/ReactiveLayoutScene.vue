@@ -27,8 +27,7 @@ function toggleHealth(id: string) {
 
     <Vuetrex
       height="340px"
-      :camera="selected || 'scene'"
-      :settings="{ backgroundColor: 0x101719, floorColor: 0x223035, gap: 0.4 }"
+      :camera="selected || 'scene'" :settings="{ gap: 0.4 }"
     >
       <vx-group :layout="layout" :gap="0.4">
         <vx-box
@@ -36,8 +35,8 @@ function toggleHealth(id: string) {
           :key="service.id"
           :id="service.id"
           :text="service.id"
-          :material="{ color: service.healthy ? 0x2f91b8 : 0xc45d4a, roughness: 0.45 }"
-          :hover="{ emissive: 0x157c85, emissiveIntensity: 0.6, scale: 1.04 }"
+          :material="{ color: service.healthy ? 0x2a5cb2 : 0xa4322a, roughness: 0.45 }"
+          :hover="{ emissive: 0x4c7fb2, emissiveIntensity: 0.6, scale: 1.04 }"
           @click="selected = selected === service.id ? undefined : service.id"
         />
       </vx-group>
@@ -51,15 +50,15 @@ function toggleHealth(id: string) {
   flex-wrap: wrap;
   gap: 0.5rem;
   padding: 0.7rem;
-  background: #182225;
+  background: #f0f0f0;
 }
 
 button {
-  border: 1px solid #42616a;
+  border: 1px solid #b8b8b8;
   border-radius: 6px;
   padding: 0.4rem 0.7rem;
-  color: #e8f0f2;
-  background: #26383d;
+  color: #2c3e50;
+  background: #ffffff;
   cursor: pointer;
 }
 </style>

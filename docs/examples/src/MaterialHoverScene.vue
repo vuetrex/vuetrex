@@ -2,14 +2,14 @@
 import { computed, ref } from 'vue'
 import { Vuetrex, type VxHoverProps } from '@exceeder/vuetrex'
 
-const surface = Object.freeze({ color: 0x368fbd, roughness: 0.6 })
+const surface = Object.freeze({ color: 0x2a5cb2, roughness: 0.6 })
 const enabled = ref(true)
 const duration = ref(0.5)
 const hovered = ref('none')
 // Both objects receive the same descriptor; each animates its own material.
 const hover = computed<VxHoverProps | undefined>(() => enabled.value ? {
-  color: 0x8bdcf5,
-  emissive: 0x2573a0,
+  color: 0x4c7fb2,
+  emissive: 0x2a5cb2,
   emissiveIntensity: 0.5,
   roughness: 0.25,
   scale: 1.08,
@@ -30,7 +30,7 @@ const hover = computed<VxHoverProps | undefined>(() => enabled.value ? {
         </select>
       </label>
     </div>
-    <Vuetrex height="300px" :settings="{ backgroundColor: 0x101719, floorColor: 0x223035, floorMirror: false, shadows: false }">
+    <Vuetrex height="300px">
       <vx-row :gap="0.75">
         <vx-box text="box" :material="surface" :hover="hover"
           @pointerenter="hovered = 'box'" @pointerleave="hovered = 'none'" />
@@ -43,8 +43,8 @@ const hover = computed<VxHoverProps | undefined>(() => enabled.value ? {
 </template>
 
 <style scoped>
-.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; padding: 0.8rem; background: #182225; color: #e8f0f2; font-size: 0.85rem; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; padding: 0.8rem; background: #f0f0f0; color: #2c3e50; font-size: 0.85rem; }
 label { display: flex; align-items: center; gap: 0.4rem; }
-select { padding: 0.3rem; border: 1px solid #597580; border-radius: 4px; background: #26383d; color: #e8f0f2; }
-.caption { margin: 0; padding: 0.7rem 0.8rem; background: #182225; color: #c6d7dc; font-size: 0.85rem; line-height: 1.5; }
+select { padding: 0.3rem; border: 1px solid #b8b8b8; border-radius: 4px; background: #ffffff; color: #2c3e50; }
+.caption { margin: 0; padding: 0.7rem 0.8rem; background: #f0f0f0; color: #555555; font-size: 0.85rem; line-height: 1.5; }
 </style>

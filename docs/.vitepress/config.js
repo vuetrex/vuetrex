@@ -75,6 +75,7 @@ export default {
                     {text: 'Scene errors', link: '/guide/scene-errors'},
                     {text: 'Fixed-shape extensions', link: '/guide/fixed-shape-extensions'},
                     {text: 'Stylesheet materials', link: '/guide/stylesheet-materials'},
+                    {text: 'Composer and image effects', link: '/guide/composer'},
                     {text: 'Composition recipes', link: '/guide/composability'},
                     {text: 'Large scenes', link: '/guide/large-scenes'},
                     {text: 'Display walls', link: '/guide/display-walls'},
@@ -97,8 +98,14 @@ export default {
                     {text: 'Vuetrex root component', link: '/api/vuetrex'},
                     {text: 'Stage API', link: '/api/stage'},
                     {text: 'Composition API', link: '/api/composition'},
+                    {text: 'Composer API', link: '/api/composer'},
+                ]
+            },
+            {
+                text: 'Contributors',
+                items: [
                     {text: 'Architecture', link: '/architecture'},
-                    {text: 'Composer design (proposed)', link: '/design/composer-and-visual-styles'},
+                    {text: 'Composer design notes', link: '/design/composer-and-visual-styles'},
                 ]
             }
         ],

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { SearchQueue } from './queue.js'
 import type {
     ConnectorStrategy,
     ConnectorStrategyContext,
@@ -231,6 +232,7 @@ interface GridState {
     direction: number
     cost: number
     estimate: number
+    order: number
     previous?: GridState
 }
 
@@ -253,15 +255,16 @@ function obstacleRoute(
         x * cell >= box.min.x && x * cell <= box.max.x
         && z * cell >= box.min.z && z * cell <= box.max.z)
     const key = (x: number, z: number, direction: number) => `${x}:${z}:${direction}`
-    const open: GridState[] = [{ ...startCell, direction: -1, cost: 0, estimate: 0 }]
+    const open = new SearchQueue<GridState>((a, b) => a.estimate - b.estimate || a.cost - b.cost || a.x - b.x || a.z - b.z || a.order - b.order)
+    let order = 0
+    open.push({ ...startCell, direction: -1, cost: 0, estimate: 0, order })
     const best = new Map<string, number>()
     const directions = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const
     let resolved: GridState | undefined
     let iterations = 0
 
     while (open.length && iterations++ < 12000) {
-        open.sort((a, b) => a.estimate - b.estimate || a.cost - b.cost || a.x - b.x || a.z - b.z)
-        const current = open.shift()!
+        const current = open.pop()!
         if (current.x === endCell.x && current.z === endCell.z) {
             resolved = current
             break
@@ -276,7 +279,7 @@ function obstacleRoute(
             if ((best.get(stateKey) ?? Number.POSITIVE_INFINITY) <= cost) return
             best.set(stateKey, cost)
             const distance = Math.abs(endCell.x - x) + Math.abs(endCell.z - z)
-            open.push({ x, z, direction, cost, estimate: cost + distance, previous: current })
+            open.push({ x, z, direction, cost, estimate: cost + distance, order: ++order, previous: current })
         })
     }
 

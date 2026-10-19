@@ -61,7 +61,7 @@ const encoding: InstanceEncoding<Pod> = {
       new THREE.Vector3(0.14, 0.14, 0.14),
     )
   },
-  color: pod => pod.ready ? 0x65bd91 : 0xd56a54,
+  color: pod => pod.ready ? 0x2f7a3a : 0xd56a54,
   visible: pod => pod.phase !== 'Terminated',
 }
 

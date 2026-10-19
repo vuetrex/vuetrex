@@ -5,11 +5,12 @@ import { Vuetrex, defineVxStyleSheet, defineGeometry, geo, finishes, useCanvasTe
 
 // — Controls and palettes —
 const palettes = {
+  diagram: { name: 'Diagram / blue and green', primary: '#2a5cb2', secondary: '#2f7a3a', armor: '#555555', body: '#333333', ceramic: '#d8d8d8' },
   graphite: { name: 'Graphite / copper', primary: '#4f7180', secondary: '#b88357', armor: '#969fa3', body: '#747e83', ceramic: '#d9d5c9' },
   porcelain: { name: 'Porcelain / navy', primary: '#344f76', secondary: '#8b969e', armor: '#c7c5ba', body: '#9ea9ae', ceramic: '#e9e4d8' },
   olive: { name: 'Field / brass', primary: '#65755d', secondary: '#b39c60', armor: '#8b9282', body: '#7c8375', ceramic: '#d7cfb7' },
 }
-const palette = ref<keyof typeof palettes>('graphite')
+const palette = ref<keyof typeof palettes>('diagram')
 const power = ref(0.12)
 const glassOpacity = ref(0.18)
 const wireframe = ref(false)
@@ -159,19 +160,14 @@ const sheet = computed(() => {
   } } })
 })
 // — Scene setup —
-const settings = {
-  backgroundColor: 0x292d30, shadows: true,
-  lightColor1: 0xe4edf2, lightColor2: 0xfff4e5,
-}
 </script>
 
 <template>
   <div class="foundry">
     <div class="heading"><div><span class="eyebrow">MATERIAL LAB / 01</span><strong>Precision foundry</strong></div><span class="badge">10 material channels</span></div>
-    <Vuetrex height="460px" :sheets="[sheet]" :settings="settings">
+    <Vuetrex height="460px" :sheets="[sheet]">
       <vx-environment preset="studio" :enabled="studioReflections" :intensity="0.25" />
       <vx-camera :direction="[8, 6, 11]" fit="content" />
-      <vx-floor finish="mirror" :color="0x646b70" :reflection="0.4" />
       <vx-geometry :graph="graph" anchor="origin" />
     </Vuetrex>
     <div class="controls">
@@ -185,19 +181,19 @@ const settings = {
 </template>
 
 <style scoped>
-.foundry { display: flex; flex-direction: column; color: #e1e3e1; background: #252a2d; }
-.heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 1rem 1.2rem; border-bottom: 1px solid #454c50; }
-.eyebrow { color: #bfc9c7; font: 0.65rem monospace; letter-spacing: 0.16em; }
+.foundry { display: flex; flex-direction: column; color: #2c3e50; background: #f7f7f8; }
+.heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 1rem 1.2rem; border-bottom: 1px solid #cccccc; }
+.eyebrow { color: #555555; font: 0.65rem monospace; letter-spacing: 0.16em; }
 .heading strong { display: block; margin-top: 0.2rem; font-size: 1.25rem; letter-spacing: -0.02em; }
-.badge { border: 1px solid #505a5e; border-radius: 20px; padding: 0.25rem 0.6rem; color: #c6b397; font: 0.65rem monospace; }
-.controls { display: flex; flex-wrap: wrap; gap: 1rem; padding: 1rem 1.2rem; border-top: 1px solid #454c50; background: #303639; }
+.badge { border: 1px solid #b8b8b8; border-radius: 20px; padding: 0.25rem 0.6rem; color: #2a5cb2; font: 0.65rem monospace; }
+.controls { display: flex; flex-wrap: wrap; gap: 1rem; padding: 1rem 1.2rem; border-top: 1px solid #cccccc; background: #f0f0f0; }
 .controls label { flex: 1 1 130px; font-size: 0.75rem; }
-.controls output { float: right; color: #d4c4a9; font-variant-numeric: tabular-nums; }
-.controls input, select { display: block; width: 100%; margin-top: 0.4rem; accent-color: #9eb7b1; }
-select { border: 1px solid #626c70; border-radius: 4px; padding: 0.3rem; color: #e4e6e2; background: #3b4347; font-size: 0.75rem; }
-.footer { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; padding: 0.7rem 1.2rem; font-size: 0.72rem; color: #bec5c5; }
+.controls output { float: right; color: #2a5cb2; font-variant-numeric: tabular-nums; }
+.controls input, select { display: block; width: 100%; margin-top: 0.4rem; accent-color: #4c7fb2; }
+select { border: 1px solid #b8b8b8; border-radius: 4px; padding: 0.3rem; color: #2c3e50; background: #ffffff; font-size: 0.75rem; }
+.footer { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; padding: 0.7rem 1.2rem; font-size: 0.72rem; color: #555555; }
 .footer label { display: flex; gap: 0.4rem; align-items: center; }
-.footer input { accent-color: #9eb7b1; }
-.footer span { margin-left: auto; color: #adb6b7; }
-input:focus-visible, select:focus-visible { outline: 2px solid #9eb7b1; outline-offset: 4px; }
+.footer input { accent-color: #4c7fb2; }
+.footer span { margin-left: auto; color: #555555; }
+input:focus-visible, select:focus-visible { outline: 2px solid #4c7fb2; outline-offset: 4px; }
 </style>

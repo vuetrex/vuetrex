@@ -135,6 +135,19 @@ Group bounds are green, measured layout footprints are cyan, current default con
 node IDs are labeled above content. Diagnostic objects are excluded from camera fitting, pointer events, and the
 logical node tree. The same value can be supplied initially as `settings.diagnostics`.
 
+### `setComposer(options?)`
+
+Applies a programmatic composer override above declarations and stylesheets. Returns a promise that settles after
+the backend has loaded and configuration has been applied; inspect diagnostics for reported fallbacks or failures.
+
+```ts
+await stage.setComposer({ preset: 'studio', bloom: { strength: 0.2 } })
+await stage.setComposer(undefined) // reveal any declaration or stylesheet settings
+```
+
+Removing this override returns to direct rendering only when no other composer input remains. See the supported
+[composer API](/api/composer) for options, precedence, and custom-pass ownership.
+
 ### `composerDiagnostics()`
 
 Returns an immutable snapshot of the requested and effective composer options, active pass keys, target size,
@@ -227,20 +240,15 @@ for every setting, its default, and nested fog and diagnostic options. Settings 
 import type { VxSettings } from '@exceeder/vuetrex'
 
 const settings: VxSettings = {
-  backgroundColor: 0x101719,
-  fog: { near: 18, far: 42 },
-  floorColor: 0x263338,
-  floorFadeStart: 20,
-  floorFadeEnd: 50,
-  color: 0x3d8295,
-  highlightColor: 0x58b7c0,
-  captionColor: 0xe7eef0,
-  connectorColor: 0x34444c,
-  floorGrid: false,
-  floorMirror: false,
-  floorCaptions: false,
-  shadows: false,
-  gap: 0.35,
+  backgroundColor: 0x808080,
+  color: 0x555555,
+  highlightColor: 0x4c7fb2,
+  captionColor: 0xffffff,
+  connectorColor: 0xa0ffff,
+  floorGrid: true,
+  floorMirror: true,
+  floorCaptions: true,
+  shadows: true,
 }
 ```
 

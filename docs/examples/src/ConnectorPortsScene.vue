@@ -32,7 +32,7 @@ const graph = computed(() => connectors
     { key: 'selected-ports' },
   )
   .route({ strategy: 'bezier', elevation: 0.28 })
-  .stroke({ color: 0x78dbe3, width: 0.03, markerStart: 'dot', markerEnd: 'arrow' }))
+  .stroke({ color: 0x4c7fb2, width: 0.03, markerStart: 'dot', markerEnd: 'arrow' }))
 </script>
 
 <template>
@@ -50,11 +50,10 @@ const graph = computed(() => connectors
 
     <Vuetrex
       height="340px"
-      :settings="{ backgroundColor: 0x101719, floorColor: 0x223035, floorMirror: false, shadows: false }"
     >
       <vx-row :gap="2">
-        <vx-box id="producer" text="producer" :size="1.15" :height="0.5" :material="{ color: 0x28657a }" />
-        <vx-box id="consumer" text="consumer" :size="1.15" :height="0.5" :material="{ color: 0x4f6170 }" />
+        <vx-box id="producer" text="producer" :size="1.15" :height="0.5" :material="{ color: 0x555555 }" />
+        <vx-box id="consumer" text="consumer" :size="1.15" :height="0.5" :material="{ color: 0x333333 }" />
       </vx-row>
       <vx-connectors :graph="graph" />
     </Vuetrex>
@@ -67,20 +66,20 @@ const graph = computed(() => connectors
   flex-wrap: wrap;
   gap: 0.45rem;
   padding: 0.7rem;
-  background: #182225;
+  background: #f0f0f0;
 }
 
 button {
-  border: 1px solid #42616a;
+  border: 1px solid #b8b8b8;
   border-radius: 6px;
   padding: 0.4rem 0.65rem;
-  color: #e8f0f2;
-  background: #26383d;
+  color: #2c3e50;
+  background: #ffffff;
   cursor: pointer;
 }
 
 button.active {
-  border-color: #78dbe3;
-  background: #24535b;
+  border-color: #4c7fb2;
+  background: #e2eaf5;
 }
 </style>

@@ -20,8 +20,8 @@ import materialHoverSource from '../examples/src/MaterialHoverScene.vue?raw'
 
 A procedural reactor wrapped in ten material channels: satin metal, etched graphite, a matte plinth, a textured nonmetallic platform, ceramic
 inlays, copper trim, a glazed faceted core, a steel cage, tinted glass, and a subtly lit instrument display.
-Studio reflections, neutral lighting, and a mirrored floor reveal the differences in roughness and metalness. Compare graphite/copper,
-porcelain/navy, and olive/brass palettes, adjust the instrument light and glass opacity, or reveal the core's
+Studio reflections, neutral lighting, and a mirrored floor reveal the differences in roughness and metalness. Start with the standard neutral, blue, and green palette, then compare graphite/copper,
+porcelain/navy, and olive/brass material variations, adjust the instrument light and glass opacity, or reveal the core's
 wireframe. Adjust **Surface relief** to compare the platform's smooth and textured finishes.
 Open **Source** for the complete example, with commented sections for controls, texture artwork, geometry, and materials.
 
@@ -88,7 +88,7 @@ restores the configuration it replaced. Two declarations of the same kind in one
 <Vuetrex>
   <vx-environment preset="studio" :intensity="0.55" :rotation="0" />
   <vx-camera :direction="[8, 6, 11]" fit="content" :padding="0.75" :duration="0.6" />
-  <vx-floor finish="mirror" :color="0x646b70" :reflection="0.6" />
+  <vx-floor finish="mirror" :reflection="0.45" :grid="true" :captions="true" />
   <vx-geometry :graph="foundry" />
 </Vuetrex>
 ```
@@ -206,19 +206,19 @@ Put shared appearance choices in a module such as `sceneStyles.ts`:
 import type { VxHoverProps, VxMaterialProps } from '@exceeder/vuetrex'
 
 export const surface = Object.freeze({
-  color: 0x336699,
+  color: 0x2a5cb2,
   roughness: 0.65,
   metalness: 0.1,
 } satisfies VxMaterialProps)
 
 export const attention = Object.freeze({
-  color: 0xd88b35,
+  color: 0xd4a12a,
   emissive: 0x402000,
   emissiveIntensity: 0.3,
 } satisfies VxMaterialProps)
 
 export const surfaceHover = Object.freeze({
-  emissive: 0x336699,
+  emissive: 0x2a5cb2,
   emissiveIntensity: 0.45,
   scale: 1.04,
   transition: 0.18,
@@ -309,7 +309,7 @@ Leaving hover always restores the current base material, including changes made 
 An opacity below `1` automatically enables blending when no explicit mode is supplied:
 
 ```vue
-<vx-panel :material="{ color: '#336699', opacity: 0.6 }" />
+<vx-panel :material="{ color: '#2a5cb2', opacity: 0.6 }" />
 ```
 
 Use `alphaMode` when you want an explicit policy:
@@ -391,7 +391,7 @@ onMounted(() => {
   const context = canvas.getContext('2d')!
   context.fillStyle = '#e4edf5'
   context.fillRect(0, 0, 32, 32)
-  context.fillStyle = '#336699'
+  context.fillStyle = '#2a5cb2'
   context.fillRect(0, 0, 16, 16)
   const created = new CanvasTexture(canvas)
   created.colorSpace = SRGBColorSpace
@@ -420,7 +420,7 @@ For custom integrations or debugging, the public pure resolver accepts layers in
 import { resolveMaterial, type VxResolvedMaterial } from '@exceeder/vuetrex'
 
 const resolved: VxResolvedMaterial = resolveMaterial(
-  { color: 0x336699, roughness: 0.65 },
+  { color: 0x2a5cb2, roughness: 0.65 },
   { opacity: 0.5 },
 )
 

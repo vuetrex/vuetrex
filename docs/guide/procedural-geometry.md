@@ -201,7 +201,7 @@ Parameter Map evaluates constant values or fields against each distributed recor
 ```ts
 const encoded = geo.parameterMap(pods, {
   scale: ({ item }) => item.capacity / 10,
-  color: ({ item }) => item.healthy ? 0x5cae74 : 0xd15f52,
+  color: ({ item }) => item.healthy ? 0x2f7a3a : 0xd15f52,
   visible: ({ item }) => item.phase !== 'terminated',
 })
 ```

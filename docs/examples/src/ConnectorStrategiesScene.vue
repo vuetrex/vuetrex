@@ -2,10 +2,10 @@
 import { Vuetrex, connectors } from '@exceeder/vuetrex'
 
 const routes = [
-  { id: 'direct', strategy: 'direct', color: 0x63d3df },
-  { id: 'orthogonal', strategy: 'orthogonal', color: 0x75d69c },
-  { id: 'bezier', strategy: 'bezier', color: 0xffa66b },
-  { id: 'spline', strategy: 'spline', color: 0xb69cff },
+  { id: 'direct', strategy: 'direct', color: 0x2a5cb2 },
+  { id: 'orthogonal', strategy: 'orthogonal', color: 0x2f7a3a },
+  { id: 'bezier', strategy: 'bezier', color: 0xd4a12a },
+  { id: 'spline', strategy: 'spline', color: 0x555555 },
 ]
 
 const graph = connectors
@@ -30,7 +30,6 @@ const graph = connectors
 <template>
   <Vuetrex
     height="390px"
-    :settings="{ backgroundColor: 0x101719, floorColor: 0x223035, floorMirror: false, shadows: false }"
   >
     <vx-layer :gap="0.65">
       <vx-row v-for="route in routes" :key="route.id" :gap="1.8">
@@ -39,14 +38,14 @@ const graph = connectors
           :text="route.strategy"
           :size="0.78"
           :height="0.28"
-          :material="{ color: 0x285f72 }"
+          :material="{ color: 0x555555 }"
         />
         <vx-box
           :id="`${route.id}-to`"
           text="target"
           :size="0.78"
           :height="0.28"
-          :material="{ color: 0x485967 }"
+          :material="{ color: 0x333333 }"
         />
       </vx-row>
     </vx-layer>

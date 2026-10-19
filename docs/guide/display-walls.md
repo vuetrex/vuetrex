@@ -23,17 +23,17 @@ const props = defineProps<{
 }>()
 
 const surface = computed<VxDisplaySurface>(() => ({
-  background: '#111719',
+  background: '#232323',
   paint({ context, width, height }) {
-    context.fillStyle = '#e7eef0'
+    context.fillStyle = '#ffffff'
     context.font = '700 48px sans-serif'
     context.fillText('LIVE TRAFFIC', 64, 82)
 
-    context.fillStyle = '#70c7d0'
+    context.fillStyle = '#4c7fb2'
     context.font = '600 88px sans-serif'
     context.fillText(`${props.requestRate}/s`, 64, 190)
 
-    context.fillStyle = props.errorRate > 0.05 ? '#df7863' : '#78c69c'
+    context.fillStyle = props.errorRate > 0.05 ? '#a4322a' : '#2f7a3a'
     context.fillRect(64, height - 100, width * props.errorRate, 24)
   },
 }))

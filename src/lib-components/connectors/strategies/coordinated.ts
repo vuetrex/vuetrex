@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import type { AuthoredConnectorRecord, ConnectorRuntimeStrategyContext, ResolvedConnectorEndpoint } from '../compiler/types.js'
+import { stableValue } from '../compiler/evaluator.js'
+import { SearchQueue } from './queue.js'
 
 interface Route {
     key: string
@@ -7,11 +9,17 @@ interface Route {
     context: ConnectorRuntimeStrategyContext
 }
 interface PlannedRoute { context: ConnectorRuntimeStrategyContext; points: readonly THREE.Vector3[] }
+interface CoordinatedPlan { signature: string; paths: Map<string, PlannedRoute> }
 interface Segment { a: THREE.Vector3; b: THREE.Vector3; route: Route }
 const EPS = 1e-7
 
 /** Collection-wide planning; authored ports, lanes and non-orthogonal strategies stay independent. */
-export function coordinateRoutes(input: readonly Route[], previous: ReadonlyMap<string, PlannedRoute> = new Map()): Map<string, PlannedRoute> {
+export function coordinateRoutes(input: readonly Route[], previous?: CoordinatedPlan): CoordinatedPlan {
+    const signature = stableValue([...input].sort((a, b) => a.key.localeCompare(b.key)).map(route => ({
+        key: route.key, routing: route.record.routeSignature, bundle: route.record.bundleKey, context: route.context,
+    })))
+    // Compare raw spatial inputs before ports are redistributed or any searches run.
+    if (previous?.signature === signature) return previous
     const routes = input.map(route => ({ ...route, context: { ...route.context } })).sort((a, b) => a.key.localeCompare(b.key))
     type Port = { route: Route; role: 'from' | 'to' }
     const nodes = new Map<string, Port[]>()
@@ -114,7 +122,7 @@ export function coordinateRoutes(input: readonly Route[], previous: ReadonlyMap<
     const retained = new Set<string>()
     // Reserve still-valid paths first so new connections can route around them.
     for (const route of routes) {
-        const prior = previous.get(route.key), context = route.context
+        const prior = previous?.paths.get(route.key), context = route.context
         if (!prior || context.laneSpacing !== prior.context.laneSpacing
             || context.clearance !== prior.context.clearance || context.elevation !== prior.context.elevation
             || context.scale !== prior.context.scale || context.laneDistance !== prior.context.laneDistance
@@ -144,7 +152,7 @@ export function coordinateRoutes(input: readonly Route[], previous: ReadonlyMap<
         paths.set(route.key, { context: route.context, points })
         segments.set(route.key, points.slice(1).map((b, i) => ({ a: points[i], b, route })))
     }
-    return paths
+    return { signature, paths }
 }
 
 function sameEndpoint(a: ResolvedConnectorEndpoint, b: ResolvedConnectorEndpoint): boolean {
@@ -271,14 +279,17 @@ function search(route: Route, xs: readonly number[], zs: readonly number[], peer
     const toDirection = Math.abs(context.to.normal.x) > 0.5 ? 0 : 1
     const bendCost = context.clearance * 2
     const point = (ix: number, iz: number) => new THREE.Vector3(xs[ix], start.y, zs[iz])
-    const key = (ix: number, iz: number, direction: number) => `${ix}:${iz}:${direction}`
+    const key = (ix: number, iz: number, direction: number) => (ix * zs.length + iz) * 2 + direction
     const initial = { ix: xs.indexOf(start.x), iz: zs.indexOf(start.z), direction: fromDirection, cost: 0, estimate: 0 }
-    const open: State[] = [initial], best = new Map<string, number>()
+    const open = new SearchQueue<State>((a, b) => a.estimate - b.estimate || a.cost - b.cost
+        || a.ix - b.ix || a.iz - b.iz || a.direction - b.direction)
+    open.push(initial)
+    const best = new Map<number, number>()
+    const spatialCosts = new Map<number, number>()
     const targetX = xs.indexOf(end.x), targetZ = zs.indexOf(end.z)
     let iterations = 0
     while (open.length && iterations++ < 12000) {
-        open.sort((a, b) => a.estimate - b.estimate || a.cost - b.cost || a.ix - b.ix || a.iz - b.iz || a.direction - b.direction)
-        const current = open.shift()!
+        const current = open.pop()!
         if (current.cost > (best.get(key(current.ix, current.iz, current.direction)) ?? Infinity)) continue
         const a = point(current.ix, current.iz)
         if (current.ix === targetX && current.iz === targetZ) {
@@ -292,14 +303,22 @@ function search(route: Route, xs: readonly number[], zs: readonly number[], peer
             const ix = current.ix + dx, iz = current.iz + dz
             if (ix < 0 || ix >= xs.length || iz < 0 || iz >= zs.length) continue
             const b = point(ix, iz)
-            if (!clear(a, b)) continue
             const length = a.distanceTo(b)
+            const stateKey = key(ix, iz, direction)
+            // Reuse can discount length by at most 20%; other costs are nonnegative.
+            if ((best.get(stateKey) ?? Infinity) <= current.cost + length * 0.8) continue
+            const edgeKey = key(Math.min(current.ix, ix), Math.min(current.iz, iz), direction)
+            let spatialCost = spatialCosts.get(edgeKey)
+            if (spatialCost === undefined) {
+                spatialCost = clear(a, b) ? spaceCost(a, b, bodies, context.clearance, true, context.laneSpacing) : Infinity
+                spatialCosts.set(edgeKey, spatialCost)
+            }
+            if (spatialCost === Infinity) continue
             const incoming = context.laneSpacing === 0 && current.previous ? point(current.previous.ix, current.previous.iz) : undefined
             const cost = current.cost + length + trafficCost(a, b, route, peers, true, incoming)
-                + spaceCost(a, b, bodies, context.clearance, true, context.laneSpacing)
+                + spatialCost
                 + (current.direction !== direction ? bendCost : 0)
                 + (ix === targetX && iz === targetZ && direction !== toDirection ? bendCost : 0)
-            const stateKey = key(ix, iz, direction)
             if ((best.get(stateKey) ?? Infinity) <= cost) continue
             best.set(stateKey, cost)
             const distance = Math.abs(end.x - b.x) + Math.abs(end.z - b.z)

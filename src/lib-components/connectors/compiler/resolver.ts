@@ -430,9 +430,9 @@ function resolveObstacles(
     if (source === 'stage-nodes') {
         const seen = new Set<Element3d>()
         const scene = typeof stage.getScene === 'function' ? stage.getScene() : stage.scene
-        scene.traverse(object => {
+        scene.traverseVisible(object => {
             const element = object.userData.el as Element3d | undefined
-            if (!element || seen.has(element) || excludedIds.has(element.node.id) || !object.visible) return
+            if (!element || seen.has(element) || excludedIds.has(element.node.id)) return
             seen.add(element)
             // Layout containers enclose their children; they are not solid routing obstacles.
             if ('isGroupNode' in element.node && element.node.isGroupNode) return

@@ -4,7 +4,7 @@ import { geo, type GeometrySource } from '@exceeder/vuetrex'
 const halfWidth = 3.35
 const halfDepth = 2.75
 export const roadLength = 4 * (halfWidth + halfDepth)
-const palette = [0xd78262, 0x629fa4, 0xdfba76, 0x8e91b4, 0xa3ae88, 0xcc9588]
+const palette = [0x2a5cb2, 0x555555, 0x2f7a3a, 0x333333, 0xd4a12a, 0xa4322a]
 
 function box(size: readonly [number, number, number], position: readonly [number, number, number], material: string) {
   return geo.box().transform({ scale: size, translate: position }).material(material)
@@ -99,14 +99,14 @@ export function createCityBlock(seed: number, carCount: number) {
 }
 
 export const cityMaterials = {
-  base: { color: 0x566764, roughness: 0.9 },
-  asphalt: { color: 0x28373e, roughness: 1 },
-  pavement: { color: 0xc7baa3, roughness: 0.9 },
-  garden: { color: 0x72916d, roughness: 1 },
+  base: { color: 0x333333, roughness: 0.9 },
+  asphalt: { color: 0x232323, roughness: 1 },
+  pavement: { color: 0x555555, roughness: 0.9 },
+  garden: { color: 0x2f7a3a, roughness: 1 },
   facade: { color: 0xffffff, roughness: 0.8 },
-  roof: { color: 0xe6dcc6, roughness: 0.7 },
-  glass: { color: 0xc9e5e5, roughness: 0.3, metalness: 0.2 },
+  roof: { color: 0x333333, roughness: 0.7 },
+  glass: { color: 0x4c7fb2, roughness: 0.3, metalness: 0.2 },
   car: { color: 0xffffff, roughness: 0.4 },
-  rubber: { color: 0x172329, roughness: 1 },
-  paint: { color: 0xf7dc92, roughness: 0.8 },
+  rubber: { color: 0x1e1e1e, roughness: 1 },
+  paint: { color: 0xd8d8d8, roughness: 0.8 },
 }

@@ -480,24 +480,18 @@ const graph = computed(() => quads({
 
   <Vuetrex
     height="600px"
-    :settings="{
-      backgroundColor: 0xefefef,
-      floorColor: 0xc5c5c5,
-      floorMirror: false,
-      shadows: true,
-    }"
   >
     <vx-geometry
       :graph="graph"
       anchor="center"
       :materials="{
         cube: {
-          color: 0x6f88a8,
+          color: 0x555555,
           roughness: 0.72,
           metalness: 0.04,
         },
         pipe: {
-          color: 0xd19a66,
+          color: 0x2a5cb2,
           roughness: 0.82,
           metalness: 0.02,
         },

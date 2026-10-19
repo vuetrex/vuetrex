@@ -54,7 +54,7 @@ port. Even when a node has one declared port, bare `nodeId` still means its auto
 <!-- Local -->
 <vx-box id="gateway">
   <vx-edge key="gateway-orders" from="gateway.right" to="orders.left"
-           stroke-color="#73cad1" :stroke-width="0.025" />
+           stroke-color="#4c7fb2" :stroke-width="0.025" />
 </vx-box>
 <vx-box id="orders" />
 
@@ -97,7 +97,7 @@ import { connectors } from '@exceeder/vuetrex'
 const dependencies = connectors
   .edge('gateway', 'orders', { key: 'gateway-orders' })
   .route({ strategy: 'orthogonal', fromPort: 'right', toPort: 'left', clearance: 0.2 })
-  .stroke({ color: 0x6fcbd1, width: 0.018, markerEnd: 'arrow' })
+  .stroke({ color: 0x4c7fb2, width: 0.018, markerEnd: 'arrow' })
 </script>
 
 <template>
@@ -124,12 +124,14 @@ item; the stroke colour comes from that same item.
 </ClientOnly>
 
 `direct` is the shortest route. `orthogonal` produces axis-aligned runs and can avoid stage-node obstacles.
-With the default automatic lanes, edges in one `<vx-connectors>` host are planned together: automatic attachment
+With the default automatic lanes, orthogonal edges across all `<vx-connectors>` hosts in a scene are planned together: automatic attachment
 points are spaced by destination, related routes favor nearby parallel corridors, and crossings and overlaps carry
 extra cost. Main runs favor the middle of gaps and leave room for captions on either Z side of a node;
 short endpoint approaches may still cross that margin. Clear straight runs take priority over centering or corridor reuse,
 and bend costs include the endpoint approaches. Existing clear routes stay in place unless a replacement improves
-length, bends, conflicts, or caption clearance; unrelated changes do not reshuffle routes just to recenter them. Planning is bounded and does not guarantee a crossing-free diagram. No manual routing is required.
+length, bends, conflicts, or caption clearance; unrelated changes do not reshuffle routes just to recenter them.
+Unchanged spatial inputs reuse the entire plan without another search. Hidden subtrees do not act as stage-node obstacles.
+Planning is bounded and does not guarantee a crossing-free diagram. No manual routing is required.
 Explicit ports stay fixed; numeric lanes retain independent routing. `bezier`
 uses endpoint normals as curve handles, while `spline` creates a smooth route through raised lead and midpoint
 controls. `manual` is available when the application supplies every intermediate waypoint explicitly.
@@ -165,7 +167,7 @@ const dependencyGraph = computed(() => connectors
     lane: 'auto',
   })
   .stroke({
-    color: ({ item: edge }) => edge.critical ? 0xff8a65 : 0x73cad1,
+    color: ({ item: edge }) => edge.critical ? 0xd4a12a : 0x4c7fb2,
     width: ({ item: edge }) => 0.008 + edge.throughput * 0.0004,
   })
   .named(({ item: edge }) => `dependency:${edge.id}`))
@@ -341,9 +343,9 @@ import { Vuetrex, defineVxStyleSheet } from '@exceeder/vuetrex'
 const styles = defineVxStyleSheet({
   common: { connectors: { primary: {
     routeStrategy: 'orthogonal', clearance: 0.3,
-    strokeColor: '#73cad1', strokeWidth: 0.025, markerEnd: 'arrow',
+    strokeColor: '#4c7fb2', strokeWidth: 0.025, markerEnd: 'arrow',
   } } },
-  dark: { connectors: { primary: { strokeColor: '#b4f3ff' } } },
+  dark: { connectors: { primary: { strokeColor: '#a0ffff' } } },
 })
 </script>
 <template>
@@ -371,12 +373,12 @@ const diamond = geo.box({ width: 0.1, height: 0.1, depth: 0.1 })
 const traffic = connectors
   .edge('orders', 'payments', { key: 'orders-payments', item: paymentLink })
   .route({ strategy: 'bezier', elevation: 0.4 })
-  .stroke({ key: 'underlay', color: 0x18333a, width: 0.06, markerEnd: false })
-  .stroke({ key: 'shaft', color: 0x73cad1, width: 0.015, dash: [0.1, 0.05] })
+  .stroke({ key: 'underlay', color: 0x232323, width: 0.06, markerEnd: false })
+  .stroke({ key: 'shaft', color: 0x4c7fb2, width: 0.015, dash: [0.1, 0.05] })
   .marker({ end: diamond, scale: 0.8, align: 'tangent' })
   .flow(route => particles
     .path(route.points, { key: route.key, item: route.item, count: 12 })
-    .appearance({ color: 0xa5f3fc, size: 0.035 })
+    .appearance({ color: 0xa0ffff, size: 0.035 })
     .motion({ speed: 0.7 }))
   .geometry(route => geo.line({ points: route.points, thickness: 0.006 }))
 ```

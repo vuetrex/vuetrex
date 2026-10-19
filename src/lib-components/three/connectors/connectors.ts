@@ -44,7 +44,6 @@ interface OwnerState {
     readonly ownerId: string
     scope: string
     plan: AuthoredConnectorPlan
-    coordinated: ReturnType<typeof coordinateRoutes>
     resolved: Map<string, ResolvedConnectorNetwork>
     bundles: Map<string, ResolvedConnectorNetwork>
     missing: Map<string, readonly string[]>
@@ -62,6 +61,7 @@ export class Connectors {
     private strokeBackend?: StrokeRuntimeBackend
     private particleBridge?: ParticleBridge
     private geometryBridge?: GeometryBridge
+    private coordinated?: ReturnType<typeof coordinateRoutes>
     private routeBuildCount = 0
     private mounted = false
     private readonly strategies = connectorStrategySnapshot()
@@ -109,7 +109,6 @@ export class Connectors {
             ownerId,
             scope,
             plan,
-            coordinated: new Map(),
             resolved: new Map(),
             bundles: new Map(),
             missing: new Map(),
@@ -120,10 +119,7 @@ export class Connectors {
         owner.interaction = interaction
         owner.parameters = parameters
         this.owners.set(ownerId, owner)
-        if (!sameRoutes) {
-            this.resolveOwner(owner)
-            this.resolvePeerGroups(changedPeerGroups, ownerId)
-        }
+        if (!sameRoutes) this.resolvePeerGroups(changedPeerGroups, owner)
         this.refreshOutputs()
     }
 
@@ -139,13 +135,13 @@ export class Connectors {
     /** Re-resolve graph declarations when endpoint identity or availability changes. */
     reconcileConnections(): void {
         this.ensureMounted()
-        for (const owner of this.owners.values()) this.resolveOwner(owner)
+        this.resolveOwners(new Map([...this.owners.values()].map(owner => [owner, undefined])))
         this.refreshOutputs()
     }
 
-    /** Reroute only records whose resolved endpoint is the changed node or one of its descendants. */
+    /** Update affected endpoints and check coordinated routes for spatial changes. */
     update(element: Element3d): void {
-        let changed = false
+        const requests = new Map<OwnerState, ReadonlySet<string> | undefined>()
         for (const owner of this.owners.values()) {
             const affected = new Set<string>()
             for (const record of owner.plan.records) {
@@ -161,15 +157,17 @@ export class Connectors {
                 }
             }
             if (affected.size || owner.plan.records.some(record => this.isCoordinated(record))) {
-                this.resolveOwner(owner, affected)
-                changed = true
+                requests.set(owner, affected)
             }
         }
-        if (changed) this.refreshOutputs()
+        if (requests.size) {
+            this.resolveOwners(requests)
+            this.refreshOutputs()
+        }
     }
 
     updatePorts(element: Element3d, names: ReadonlySet<string>): void {
-        let changed = false
+        const requests = new Map<OwnerState, ReadonlySet<string> | undefined>()
         for (const owner of this.owners.values()) {
             const keys = new Set(owner.plan.records.filter(record => [record.from, ...record.to].some((endpoint, index) => {
                 if (endpointNodeId(endpoint) !== element.node.id) return false
@@ -177,9 +175,12 @@ export class Connectors {
                     ? endpoint.port : index === 0 ? record.routing.fromPort : record.routing.toPort
                 return typeof port === 'object' && 'name' in port && names.has(port.name)
             })).map(record => record.key))
-            if (keys.size) { this.resolveOwner(owner, keys); changed = true }
+            if (keys.size) requests.set(owner, keys)
         }
-        if (changed) this.refreshOutputs()
+        if (requests.size) {
+            this.resolveOwners(requests)
+            this.refreshOutputs()
+        }
     }
 
     /** Remove live output for a disappearing endpoint while retaining authored declarations. */
@@ -313,34 +314,42 @@ export class Connectors {
         this.particleBridge = undefined
         this.geometryBridge = undefined
         this.owners.clear()
+        this.coordinated = undefined
         this.mounted = false
     }
 
-    private resolveOwner(owner: OwnerState, only?: ReadonlySet<string>): void {
-        const activeKeys = new Set(owner.plan.records.map(record => record.key))
-        for (const key of [...owner.resolved.keys()]) if (!activeKeys.has(key)) owner.resolved.delete(key)
-        for (const key of [...owner.missing.keys()]) if (!activeKeys.has(key)) owner.missing.delete(key)
-        const prepared = owner.plan.records.filter(record => !only || only.has(record.key) || this.isCoordinated(record)).map(record => ({
-            record,
-            result: prepareConnectorRecord(this.stage, owner.ownerId, record, this.automaticLane(owner.ownerId, record)),
-        }))
-        const coordinated = coordinateRoutes(prepared.flatMap(({ record, result }) =>
+    private resolveOwners(requests: ReadonlyMap<OwnerState, ReadonlySet<string> | undefined>): void {
+        for (const owner of this.owners.values()) {
+            const activeKeys = new Set(owner.plan.records.map(record => record.key))
+            for (const key of owner.resolved.keys()) if (!activeKeys.has(key)) owner.resolved.delete(key)
+            for (const key of owner.missing.keys()) if (!activeKeys.has(key)) owner.missing.delete(key)
+        }
+        const prepared = [...this.owners.values()].flatMap(owner => owner.plan.records
+            .filter(record => this.isCoordinated(record)
+                || (requests.has(owner) && (!requests.get(owner) || requests.get(owner)!.has(record.key))))
+            .map(record => ({
+                owner, record, key: JSON.stringify([owner.ownerId, record.key]),
+                result: prepareConnectorRecord(this.stage, owner.ownerId, record, this.automaticLane(owner.ownerId, record)),
+            })))
+        // One stage-wide batch keeps parallel edges separated even across hosts.
+        const previous = this.coordinated
+        const coordinated = coordinateRoutes(prepared.flatMap(({ key, record, result }) =>
             result.context && this.isCoordinated(record)
                 && [result.context.from, result.context.to].every(endpoint =>
                     Math.abs(endpoint.normal.y) < 1e-7 && Math.max(Math.abs(endpoint.normal.x), Math.abs(endpoint.normal.z)) > 1 - 1e-7)
-                ? [{ key: record.key, record, context: result.context }] : []), owner.coordinated)
-        owner.coordinated = coordinated
-        for (const { record, result } of prepared) {
-            if (only && !only.has(record.key) && !this.isCoordinated(record)) continue
+                ? [{ key, record, context: result.context }] : []), previous)
+        this.coordinated = coordinated
+        for (const { owner, key, record, result } of prepared) {
             if (!result.resolve) {
                 owner.resolved.delete(record.key)
                 owner.missing.set(record.key, result.missing)
                 continue
             }
-            const planned = coordinated.get(record.key)
+            const planned = coordinated.paths.get(key)
+            const prior = owner.resolved.get(record.key)
+            if (planned && coordinated === previous && prior && prior.item === record.item) continue
             const network = result.resolve(planned ? { resolve: () => ({ points: planned.points }) }
                 : this.strategies.get(record.routing.strategy) ?? this.strategies.get('orthogonal')!, planned?.context)
-            const prior = owner.resolved.get(record.key)
             if (prior?.routeSignature !== network.routeSignature) {
                 owner.resolved.set(record.key, network)
                 this.routeBuildCount++
@@ -354,12 +363,14 @@ export class Connectors {
             && record.routing.strategy === 'orthogonal' && this.strategies.get('orthogonal') === orthogonalStrategy
     }
 
-    private resolvePeerGroups(groupKeys: ReadonlySet<string>, exceptOwner?: string): void {
+    private resolvePeerGroups(groupKeys: ReadonlySet<string>, primary?: OwnerState): void {
+        const requests = new Map<OwnerState, ReadonlySet<string> | undefined>()
         for (const owner of this.owners.values()) {
-            if (owner.ownerId === exceptOwner) continue
+            if (owner === primary) { requests.set(owner, undefined); continue }
             const keys = new Set(owner.plan.records.filter(record => groupKeys.has(peerGroupKey(record))).map(record => record.key))
-            if (keys.size) this.resolveOwner(owner, keys)
+            if (keys.size) requests.set(owner, keys)
         }
+        this.resolveOwners(requests)
     }
 
     private refreshOutputs(): void {

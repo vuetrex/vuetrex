@@ -159,9 +159,7 @@ Import \`Vuetrex\` locally. Both \`<Vuetrex>\` and \`<vuetrex>\` work in Vue tem
 import { Vuetrex, type VxSettings, type VxStage } from '@exceeder/vuetrex'
 
 const settings = {
-  backgroundColor: 0x85898d,
-  floorFadeStart: 20,
-  floorFadeEnd: 50,
+  backgroundColor: 0x808080,
 } satisfies VxSettings
 
 function onReady(stage: VxStage) {
@@ -189,7 +187,7 @@ Standard Vue \`class\` and \`style\` attributes fall through to the wrapper.
 
 Settings are fields of the \`:settings\` object, not individual template attributes.
 Use \`satisfies VxSettings\` (or \`: VxSettings\`) for completion, hover documentation, and checking of object fields.
-Colors use numeric RGB values such as \`0x85898d\`; distances use world units.
+Colors use numeric RGB values such as \`0x808080\`; distances use world units.
 
 ${table(settings)}
 

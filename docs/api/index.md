@@ -53,6 +53,7 @@ allowed per scene. Removing the declaration restores the previous stage configur
 | `vx-lighting` | `keyIntensity=5.5`, `fillIntensity=2`, `shadowQuality="medium"` (`off`, `low`, `medium`, `high`) |
 | `vx-camera` | `fit="content"`, `direction=[0, 0.65, 1]`, `padding=0.75`, `duration=0.6` seconds; optional `motion="sway"`, `"figure-eight"`, or `"orbit"` |
 | `vx-floor` | `finish="matte"` or `"mirror"`, `color=0x3f3f3f`, `reflection=0.6`, `grid=false`, `captions=false`; optional paired `fadeStart` and `fadeEnd` |
+| `vx-composer` | Image effects: `preset`, `quality`, `bloom`, `ambientOcclusion`, `grading`, `vignette`, `protectAnnotations`, `antialias`, `passes`; see the [composer reference](/api/composer) |
 
 Live lighting controls the two stage-owned directional lights. The shadow-casting key uses `lightColor2`;
 the fill uses `lightColor1`. Intensities must be finite and nonnegative; zero turns off that light's contribution.

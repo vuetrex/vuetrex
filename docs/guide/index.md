@@ -80,6 +80,10 @@ Three.js scene.
 The `height` and `width` props are CSS dimensions for that wrapper. Give the scene a definite height; the default is
 `50vh`.
 
+The documentation examples use Vuetrex's default scene appearance: a gray background,
+reflective floor, grid, floor captions, and shadows. Blue, green, amber, and red carry activity and status;
+material and effect examples change only the controls they demonstrate.
+
 ## Add data and layout
 
 The second example adds a keyed collection, reactive layout, health state, hover styling, clicking, and camera focus.
@@ -102,7 +106,7 @@ same Vue update that changed your UI.
   :key="service.id"
   :name="service.id" :id="service.id"
   :text="service.id"
-  :hover="{ emissive: 0x157c85, emissiveIntensity: 0.6, scale: 1.04 }"
+  :hover="{ emissive: 0x4c7fb2, emissiveIntensity: 0.6, scale: 1.04 }"
   @click="selectedId = service.id"
 />
 ```

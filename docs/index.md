@@ -47,7 +47,7 @@ const services = [
         :key="service.id"
         :name="service.id" :id="service.id"
         :text="service.id"
-        :material="{ color: service.healthy ? 0x2f91b8 : 0xc45d4a }"
+        :material="{ color: service.healthy ? 0x2a5cb2 : 0xa4322a }"
       />
     </vx-row>
   </Vuetrex>

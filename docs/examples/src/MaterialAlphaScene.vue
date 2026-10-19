@@ -15,7 +15,7 @@ onMounted(() => {
   const context = canvas.getContext('2d')!
   // Each repeated band runs from transparent to opaque.
   for (let x = 0; x < 128; x++) {
-    context.fillStyle = `rgba(130, 210, 235, ${(x % 32) / 31})`
+    context.fillStyle = `rgba(42, 92, 178, ${(x % 32) / 31})`
     context.fillRect(x, 0, 1, 128)
   }
   const created = new CanvasTexture(canvas)
@@ -38,7 +38,7 @@ onUnmounted(() => texture.value?.dispose())
       </label>
       <label><input v-model="textured" type="checkbox" /> Stripe texture</label>
     </div>
-    <Vuetrex height="300px" :settings="{ backgroundColor: 0x101719, floorColor: 0x223035, floorMirror: false, shadows: false }">
+    <Vuetrex height="300px">
       <vx-row :gap="0.5">
         <vx-box v-for="mode in modes" :key="mode" :text="mode" :height="0.6"
           :material="{ color: 0xffffff, roughness: 0.65, alphaMode: mode, opacity, alphaTest: cutoff,
@@ -50,8 +50,8 @@ onUnmounted(() => texture.value?.dispose())
 </template>
 
 <style scoped>
-.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; padding: 0.8rem; background: #182225; color: #e8f0f2; font-size: 0.85rem; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; padding: 0.8rem; background: #f0f0f0; color: #2c3e50; font-size: 0.85rem; }
 label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 input[type='range'] { width: 90px; }
-.caption { margin: 0; padding: 0.7rem 0.8rem; background: #182225; color: #c6d7dc; font-size: 0.85rem; line-height: 1.5; }
+.caption { margin: 0; padding: 0.7rem 0.8rem; background: #f0f0f0; color: #555555; font-size: 0.85rem; line-height: 1.5; }
 </style>

@@ -47,10 +47,10 @@ defineProps<{ service: Service }>()
     :depth="0.9"
     :lines="[service.id, service.status]"
     :material="{
-      color: service.status === 'healthy' ? 0x2f6578 : 0x8b4d42,
+      color: service.status === 'healthy' ? 0x2a5cb2 : 0x8b4d42,
       roughness: 0.45,
     }"
-    :hover="{ emissive: 0x167f9c, emissiveIntensity: 0.5, scale: 1.03 }"
+    :hover="{ emissive: 0x4c7fb2, emissiveIntensity: 0.5, scale: 1.03 }"
   >
     <vx-row :gap="0.04">
       <vx-box
@@ -58,7 +58,7 @@ defineProps<{ service: Service }>()
         :key="pod.id"
         :size="0.24"
         :height="0.12"
-        :material="{ color: pod.ready ? 0x72c69d : 0xd46e57 }"
+        :material="{ color: pod.ready ? 0x2f7a3a : 0xa4322a }"
       />
     </vx-row>
   </vx-panel>
@@ -123,7 +123,7 @@ With `:key="service.id"`, Vue updates the existing `orders` component even thoug
 <vx-box
   :height="0.08 + service.errorRate * 0.5"
   :material="{
-    color: service.errorRate > 0.05 ? 0xc85f4b : 0x4fa184,
+    color: service.errorRate > 0.05 ? 0xa4322a : 0x2f7a3a,
     emissive: selected ? 0x116b80 : 0x000000,
   }"
   @click="selectedId = service.id"

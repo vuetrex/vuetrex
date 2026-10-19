@@ -64,6 +64,51 @@ function harness() {
 }
 
 describe('connector template declarations', () => {
+    it('waits for the complete layout flush before first routing a graph', async () => {
+        const { stage, root, endpoint } = harness()
+        const a = endpoint('a'), b = endpoint('b', 10)
+        const host = new ConnectorGraphHost(stage)
+        host.setStateValue('graph', connectors.edge('a', 'b', { key: 'ab' }))
+        const reconcile = vi.spyOn(stage.connectors, 'reconcile')
+        root.appendChild(host)
+        queuePostFlushCb(() => {
+            // Later descendant effects can still move endpoints after the host installs its watcher.
+            expect(reconcile).not.toHaveBeenCalled()
+            b.element.mesh!.position.x = 20
+            stage.connectors.update(b.element)
+        })
+        await nextTick()
+        expect(reconcile).toHaveBeenCalledOnce()
+        const path = stage.connectors.getResolvedNetwork(host.ownerId, 'ab')!
+        expect(path.from.nodeId).toBe(a.id)
+        expect(path.to[0].point.x).toBe(19)
+    })
+
+    it('cancels a pending graph commit when its host is removed in the same flush', async () => {
+        const { stage, root, endpoint } = harness()
+        endpoint('a'); endpoint('b', 10)
+        const host = new ConnectorGraphHost(stage)
+        host.setStateValue('graph', connectors.edge('a', 'b'))
+        const reconcile = vi.spyOn(stage.connectors, 'reconcile')
+        root.appendChild(host)
+        queuePostFlushCb(() => root.removeChild(host))
+        await nextTick()
+        expect(reconcile).not.toHaveBeenCalled()
+        expect(stage.connectors.connectorDiagnostics().ownerCount).toBe(0)
+    })
+
+    it('reports deferred routing failures against their declaration host', async () => {
+        const { stage, root } = harness()
+        stage.settings.connectorLaneSpacing = -1
+        const errors: Array<{ tag: string; phase: string; message: string }> = []
+        const render = createRendererForStage(stage, undefined, error => errors.push(error))
+        render(h('vx-connectors', { graph: connectors.edge('a', 'b') }), root)
+        await nextTick()
+        expect(errors).toHaveLength(1)
+        expect(errors[0]).toMatchObject({ tag: 'vx-connectors', phase: 'effect' })
+        expect(errors[0].message).toContain('connectorLaneSpacing')
+    })
+
     it('merges bloom membership and gain independently across presentation layers', () => {
         expect(mergePresentation(
             { effects: { bloom: 'include', bloomGain: 0.6 } },
@@ -405,9 +450,11 @@ describe('connector template declarations', () => {
         const unaffected = edge(a, 'untouched', { from: 'a.untouched', to: 'b' })
         await nextTick()
         const before = stage.connectors.getResolvedNetwork(unaffected.ownerId, 'untouched')
-        const resolve = vi.spyOn(stage.connectors as any, 'resolveOwner')
+        const signalBefore = stage.connectors.getResolvedNetwork(dependent.ownerId, 'signal')!
         signal.setStateValue('face', 'front'); await nextTick()
-        expect(resolve.mock.calls.every(call => (call[1] as Set<string>).has('signal') && !(call[1] as Set<string>).has('untouched'))).toBe(true)
+        const signalAfter = stage.connectors.getResolvedNetwork(dependent.ownerId, 'signal')!
+        expect(signalAfter).not.toBe(signalBefore)
+        expect(signalAfter.from.normal.toArray()).toEqual([0, 0, 1])
         expect(stage.connectors.getResolvedNetwork(unaffected.ownerId, 'untouched')).toBe(before)
         b.appendChild(signal); await nextTick()
         expect(stage.connectors.portsOf('a').map(p => p.name)).toEqual(['untouched'])

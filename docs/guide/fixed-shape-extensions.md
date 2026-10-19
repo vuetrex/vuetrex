@@ -45,7 +45,7 @@ import { elements } from './CustomBrick.js'
 <template>
   <Vuetrex :elements="elements">
     <vx-custom-brick :size="1.2" :height="0.3" :depth="0.8"
-      :material="{ color: 0x55aadd, roughness: 0.6 }" />
+      :material="{ color: 0x2a5cb2, roughness: 0.6 }" />
   </Vuetrex>
 </template>
 ```

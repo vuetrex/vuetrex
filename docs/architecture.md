@@ -275,11 +275,15 @@ bias; that affects only reflection-pass clipping, not the floor's world position
 
 Built-in strategies are orthogonal, direct, Bezier, spline, and manual. Strategy inputs are
 pure endpoint, obstacle, waypoint, elevation, clearance, lane, and enclosing-scale values. Orthogonal ground routing
-coordinates automatic-lane edges within each connector host: destination-ordered face ports, nearby parallel corridors,
+coordinates automatic-lane edges across connector hosts in one stage: destination-ordered face ports, nearby parallel corridors,
 and a bounded rerouting pass that penalizes crossings, overlaps, bends, distance, and runs near Z-side caption margins.
 Free-space gap centers are preferred corridor tracks. Valid previous paths reserve their corridors and are replaced
 only to improve length, bends, conflicts, or caption clearance, rather than cosmetic recentering. Explicit ports remain fixed; numeric
-lanes and custom strategies keep independent routing. Moving an obstacle also replans the coordinated routes.
+lanes and custom strategies keep independent routing. One stage-owned cache compares spatial inputs before any
+port redistribution or path search; unchanged inputs reuse the whole plan. Moving an obstacle also replans the
+coordinated routes. Stage-node obstacle collection skips invisible subtrees.
+Connector declarations commit after the complete Vue layout flush, so initial routing sees settled descendant meshes
+instead of repeatedly planning against a partially mounted scene. Pending commits are cancelled when their host unmounts.
 Buses resolve as route networks: semantic member keys own stable
 source/trunk/branch runs, junctions, and terminal traversals. Bundles combine their members' real networks; the
 separate highway router is not approximated by an averaged presentation path. Appearance factories opt into one
@@ -405,4 +409,4 @@ is dynamically imported and creates render targets only on demand; late loading 
 `composer()` is an immutable fluent authoring API for bloom, ambient occlusion, grading, vignette, and custom pass
 factories. Custom passes are realized in explicit linear/display phases and owned, resized, and disposed by the
 controller. Stable factories and parameter-only updates retain pass instances. Removing all configuration returns to
-direct rendering. See [Composer and visual styles](/design/composer-and-visual-styles).
+direct rendering. See the supported [composer guide](/guide/composer) and [API reference](/api/composer).

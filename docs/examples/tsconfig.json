@@ -4,17 +4,21 @@
     "noEmit": true,
     "rootDir": "../..",
     "paths": {
-      "@/*": ["../../src/*"],
-      "@exceeder/vuetrex": ["../../src/lib-components/index.ts"]
-    }
+      "@/*": [
+        "../../src/*"
+      ],
+      "@exceeder/vuetrex": [
+        "../../src/lib-components/index.ts"
+      ]
+    },
+    "types": [
+      "vite-plugin-glsl/ext",
+      "node"
+    ]
   },
   "include": [
-    "src/CityBlockScene.vue",
-    "src/cityBlock.ts",
-    "src/MaterialStylesScene.vue",
-    "src/MaterialCyberpunkScene.vue",
-    "src/MaterialAlphaScene.vue",
-    "src/MaterialHoverScene.vue",
+    "src/**/*.vue",
+    "src/**/*.ts",
     "../../src/**/*.d.ts"
   ]
 }

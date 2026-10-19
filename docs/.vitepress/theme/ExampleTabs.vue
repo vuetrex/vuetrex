@@ -189,7 +189,7 @@ async function copySource() {
 
 .vx-example-tabs__result {
   min-height: 260px;
-  background: #101719;
+  background: #808080;
 }
 
 .vx-example-tabs__source {

@@ -14,11 +14,7 @@ const services = ref([
   { id: 'events', status: 'healthy' as Status, pods: 5 },
 ])
 
-const sceneSettings = {
-  backgroundColor: 0x111719,
-  floorColor: 0x263338,
-  gap: 0.32,
-}
+const sceneSettings = { gap: 0.32 }
 
 function focus(id: string) {
   camera.value = camera.value === id ? 'scene' : id
@@ -61,10 +57,10 @@ const incidentLabel = computed(() =>
           :lines="[service.id, service.status]"
           :label-share="0.48"
           :material="{
-            color: service.status === 'healthy' ? 0x28657a : 0x8c493e,
+            color: service.status === 'healthy' ? 0x555555 : 0xa4322a,
             roughness: 0.48,
           }"
-          :hover="{ emissive: 0x167f9c, emissiveIntensity: 0.45, scale: 1.03 }"
+          :hover="{ emissive: 0x4c7fb2, emissiveIntensity: 0.45, scale: 1.03 }"
           @click="focus(service.id)"
         >
           <vx-row :gap="0.04">
@@ -73,7 +69,7 @@ const incidentLabel = computed(() =>
               :key="pod"
               :size="0.16"
               :height="0.11"
-              :material="{ color: service.status === 'healthy' ? 0x73c7a1 : 0xdf8a68 }"
+              :material="{ color: service.status === 'healthy' ? 0x2f7a3a : 0xa4322a }"
             />
           </vx-row>
         </vx-panel>
@@ -88,7 +84,7 @@ const incidentLabel = computed(() =>
   border: 1px solid var(--vp-c-divider);
   border-radius: 8px;
   overflow: hidden;
-  background: #111719;
+  background: #f7f7f8;
 }
 
 .welcome-controls {
@@ -96,23 +92,23 @@ const incidentLabel = computed(() =>
   flex-wrap: wrap;
   gap: 0.5rem;
   padding: 0.75rem;
-  background: #182125;
-  border-bottom: 1px solid #334148;
+  background: #f0f0f0;
+  border-bottom: 1px solid #cccccc;
 }
 
 .welcome-controls button {
-  border: 1px solid #496069;
+  border: 1px solid #b8b8b8;
   border-radius: 5px;
   padding: 0.4rem 0.7rem;
-  color: #e5edef;
-  background: #26343a;
+  color: #2c3e50;
+  background: #ffffff;
   cursor: pointer;
 }
 
 .welcome-controls button:hover,
 .welcome-controls button.active {
-  border-color: #58b7c0;
-  background: #24535b;
+  border-color: #4c7fb2;
+  background: #e2eaf5;
 }
 
 .welcome-controls button:disabled {

@@ -17,7 +17,7 @@ const graph = computed(() => {
     })
     .route({ strategy: 'bezier', elevation: 0.28 })
     .stroke({
-      color: ({ item }) => item.critical ? 0xff8a65 : 0x73cad1,
+      color: ({ item }) => item.critical ? 0xd4a12a : 0x4c7fb2,
       width: 0.022,
       markerEnd: 'arrow',
     })
@@ -25,7 +25,7 @@ const graph = computed(() => {
   return flowing.value
     ? routes.flow(route => particles
         .path(route.points, { key: route.key, item: route.item, count: 16 })
-        .appearance({ color: 0xe8feff, size: 0.045 })
+        .appearance({ color: 0xa0ffff, size: 0.045 })
         .motion({ speed: 0.75 }))
     : routes
 })
@@ -40,13 +40,12 @@ const graph = computed(() => {
     </div>
 
     <Vuetrex
-      height="380px"
-      :settings="{ backgroundColor: 0x101719, floorColor: 0x223035, gap: 0.7 }"
+      height="380px" :settings="{ gap: 0.7 }"
     >
       <vx-row :gap="0.7">
-        <vx-box id="gateway" text="gateway" :material="{ color: 0x28657a }" />
-        <vx-box id="orders" text="orders" :material="{ color: 0x8c493e }" />
-        <vx-box id="payments" text="payments" :material="{ color: 0x28657a }" />
+        <vx-box id="gateway" text="gateway" :material="{ color: 0x555555 }" />
+        <vx-box id="orders" text="orders" :material="{ color: 0xa4322a }" />
+        <vx-box id="payments" text="payments" :material="{ color: 0x555555 }" />
       </vx-row>
       <vx-connectors :graph="graph" />
     </Vuetrex>
@@ -56,15 +55,15 @@ const graph = computed(() => {
 <style scoped>
 .example-controls {
   padding: 0.7rem;
-  background: #182225;
+  background: #f0f0f0;
 }
 
 button {
-  border: 1px solid #42616a;
+  border: 1px solid #b8b8b8;
   border-radius: 6px;
   padding: 0.4rem 0.7rem;
-  color: #e8f0f2;
-  background: #26383d;
+  color: #2c3e50;
+  background: #ffffff;
   cursor: pointer;
 }
 </style>

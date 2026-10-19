@@ -6,6 +6,8 @@ import { Connectors } from '@/lib-components/three/connectors/connectors.js'
 import { connectors, compileConnectors } from '@/lib-components/connectors/index.js'
 import { resolvePort } from '@/lib-components/connectors/compiler/ports.js'
 import { enclosingElementsScale } from '@/lib-components/connectors/runtime/scale.js'
+import { coordinateRoutes } from '@/lib-components/connectors/strategies/coordinated.js'
+import { prepareConnectorRecord } from '@/lib-components/connectors/compiler/resolver.js'
 import type { Element3d } from '@/lib-components/three/element3d.js'
 import type { VuetrexStage } from '@/lib-components/three/stage.js'
 
@@ -38,6 +40,94 @@ function harness(settings: { connectorLaneSpacing?: number } = {}) {
 }
 
 describe('route network realization', () => {
+    it.each([undefined, 0, 0.1])('coordinates parallel edges across hosts at spacing %s', spacing => {
+        const h = harness({ connectorLaneSpacing: spacing })
+        try {
+            h.add('a').mesh!.position.set(-3, 0, -2)
+            h.add('b').mesh!.position.set(3, 0, 2)
+            const plan = compileConnectors(connectors.edge('a', 'b', { key: 'same-key' }))
+            for (const owner of ['one', 'two', 'three']) h.controller.reconcile(owner, plan)
+            const paths = ['one', 'two', 'three'].map(owner => h.controller.getResolvedNetwork(owner, 'same-key')!)
+            expect(h.controller.connectorDiagnostics().resolvedCount).toBe(3)
+            if (spacing === 0) {
+                expect(paths[1].traversals[0].points).toEqual(paths[0].traversals[0].points)
+                expect(paths[2].traversals[0].points).toEqual(paths[0].traversals[0].points)
+            } else {
+                for (const offsets of [paths.map(path => path.from.point.z), paths.map(path => path.to[0].point.z)]) {
+                    offsets.sort((a, b) => a - b)
+                    expect(offsets[1] - offsets[0]).toBeCloseTo(spacing ?? 0.112)
+                    expect(offsets[2] - offsets[1]).toBeCloseTo(spacing ?? 0.112)
+                }
+                expect(paths[1].traversals[0].points).not.toEqual(paths[0].traversals[0].points)
+            }
+            h.controller.removeOwner('one')
+            h.controller.removeOwner('two')
+            const survivor = h.controller.getResolvedNetwork('three', 'same-key')!
+            expect(survivor.from.point.z).toBe(-2)
+            expect(survivor.to[0].point.z).toBe(2)
+            h.controller.reconcileConnections()
+            expect(h.controller.getResolvedNetwork('three', 'same-key')).toBe(survivor)
+        } finally { h.dispose() }
+    })
+
+    it('reuses the whole plan for unchanged spatial inputs and invalidates every routing dependency', () => {
+        const h = harness()
+        try {
+            const a = h.add('a').mesh!, b = h.add('b').mesh!, obstacle = h.add('obstacle').mesh!
+            a.position.set(-3, 0, -2); b.position.set(3, 0, 2); obstacle.position.set(10, 0, 10)
+            const source = connectors.edge('a', 'b', { key: 'ab' })
+            const input = (graph = source) => compileConnectors(graph).records.map(record => {
+                const prepared = prepareConnectorRecord(h.stage, 'owner', record, 0)
+                if (!prepared.context) throw new Error('Missing endpoint')
+                return { key: record.key, record, context: prepared.context }
+            })
+            let plan = coordinateRoutes(input())
+            const cached = coordinateRoutes(input(source.stroke({ color: '#ff0000' })), plan)
+            expect(cached).toBe(plan)
+            for (const change of [
+                () => { obstacle.position.z++ },
+                () => { a.position.z++ },
+                () => { b.scale.x *= 1.1 },
+                () => { h.stage.settings.connectorLaneSpacing = 0 },
+            ]) {
+                change()
+                const next = coordinateRoutes(input(), plan)
+                expect(next).not.toBe(plan)
+                expect(coordinateRoutes(input(), next)).toBe(next)
+                plan = next
+            }
+            for (const graph of [source.route({ clearance: 0.4 }), source.route({ elevation: 0.2 }),
+                source.route({ fromPort: 'front' }), source.join(connectors.edge('b', 'a', { key: 'ba' })), connectors.empty()]) {
+                const next = coordinateRoutes(input(graph), plan)
+                expect(next).not.toBe(plan)
+                expect(coordinateRoutes(input(graph), next)).toBe(next)
+                plan = next
+            }
+        } finally { h.dispose() }
+    })
+
+    it('ignores hidden ancestor branches and reroutes when their visibility changes', () => {
+        const h = harness()
+        try {
+            h.add('a').mesh!.position.x = -3
+            h.add('b').mesh!.position.x = 3
+            const parent = new THREE.Group(), nested = new THREE.Group()
+            h.scene.add(parent); parent.add(nested)
+            h.add('blocker', nested)
+            const plan = compileConnectors(connectors.edge('a', 'b', { key: 'ab' }))
+            parent.visible = false
+            h.controller.reconcile('owner', plan)
+            const straight = h.controller.getResolvedNetwork('owner', 'ab')!
+            expect(straight.traversals[0].points).toHaveLength(2)
+            parent.visible = true
+            h.controller.reconcileConnections()
+            expect(h.controller.getResolvedNetwork('owner', 'ab')!.traversals[0].points.length).toBeGreaterThan(2)
+            parent.visible = false
+            h.controller.reconcileConnections()
+            expect(h.controller.getResolvedNetwork('owner', 'ab')!.traversals[0].points).toEqual(straight.traversals[0].points)
+        } finally { h.dispose() }
+    })
+
     it('keeps direct and orthogonal routing distinct across both world axes', () => {
         const h = harness()
         h.add('a').mesh!.position.set(-2, 0, -2)

@@ -25,7 +25,7 @@ const requests = particles.path([
   seed: 'requests',
 })
   .appearance({
-    color: 0x39c6ff,
+    color: 0x4c7fb2,
     size: 0.075,
     opacity: ({ random }) => 0.45 + random * 0.5,
   })
@@ -60,7 +60,7 @@ const traffic = particles.paths(routes, {
   spread: ({ item }) => item.errorRate * 0.1,
 })
   .appearance({
-    color: ({ item }) => item.healthy ? 0x3cc9ff : 0xff5b65,
+    color: ({ item }) => item.healthy ? 0x4c7fb2 : 0xa4322a,
     size: ({ item }) => 0.05 + item.latencyMs / 8000,
     opacity: ({ random }) => 0.55 + random * 0.4,
   })
@@ -87,7 +87,7 @@ const flow = connectors.edge('source', 'target')
     count: Math.round(route.totalLength * 1000),
     spread: 0.005,
   })
-    .appearance({ size: 0.018, opacity: 0.28, color: 0xa8f5ff, blending: 'additive' })
+    .appearance({ size: 0.018, opacity: 0.28, color: 0xa0ffff, blending: 'additive' })
     .motion({ speed: 0.5 }))
 ```
 
@@ -136,7 +136,7 @@ const databaseHalo = particles.cloud('database', {
   distribution: 'surface',
   seed: 'database-halo',
 })
-  .appearance({ color: 0x69d7ff, size: 0.06, opacity: 0.5 })
+  .appearance({ color: 0x4c7fb2, size: 0.06, opacity: 0.5 })
   .motion({
     turbulence: 0.035,
     turbulenceScale: 1.8,
@@ -215,8 +215,8 @@ const halo = defineParticles<{ target: string; color: number }>('halo', p =>
     .motion({ turbulence: 0.03 }),
 )
 
-const effects = halo({ target: 'api', color: 0x4bc8ff })
-  .join(halo({ target: 'worker', color: 0xa783ff }))
+const effects = halo({ target: 'api', color: 0x4c7fb2 })
+  .join(halo({ target: 'worker', color: 0x2a5cb2 }))
   .named('service-halos')
 ```
 

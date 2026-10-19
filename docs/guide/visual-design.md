@@ -65,7 +65,6 @@ function toggleOrders() {
 <template>
   <button @click="toggleOrders">Toggle orders health</button>
   <Vuetrex height="420px">
-    <vx-floor finish="matte" :color="0x263f49" />
     <vx-row :gap="0.35">
       <vx-box
         v-for="service in services"
@@ -73,7 +72,7 @@ function toggleOrders() {
         :id="service.id" :name="service.id"
         :text="service.id"
         :material="{
-          color: service.status === 'degraded' ? 0xd8765d : 0x317f91,
+          color: service.status === 'degraded' ? 0xa4322a : 0x2a5cb2,
           roughness: 0.55,
         }"
       />
@@ -148,11 +147,13 @@ Keep the mapping bounded and perceptually stable:
 - cap maximum speed before particles become flicker;
 - use colour for state and velocity for rate instead of making both encode the same value.
 
-## Future focus treatment: depth of field
+## Apply supported image effects
 
-The [composer and visual styles proposal](/design/composer-and-visual-styles) describes
-declarative bloom, ambient occlusion, output controls, aesthetic profiles, and a later
-focus-aware depth-of-field integration. These APIs are proposed, not yet available.
+The [composer guide](/guide/composer) covers supported bloom, ambient occlusion, grading, vignette, output exposure,
+and presets. Use selected bloom to emphasize explicit emitters and annotation protection to preserve supported world
+labels. These APIs are available now; see the [reference](/api/composer) for defaults, quality tiers, and limitations.
+
+## Future focus treatment: depth of field
 
 ::: info Design target, not a current public capability
 Vuetrex's composer does not yet expose a supported depth-of-field focus effect. Treat this section as direction for a
@@ -165,7 +166,8 @@ focus.
 
 A future composer integration should derive focus distance from the selected world-space anchor, transition gently,
 limit blur so context remains recognizable, and provide a reduced-effect or disabled mode for accessibility and
-performance.
+performance. This idea is tracked in [contributor design notes](/design/composer-and-visual-styles#possible-future-work),
+separately from the supported composer API.
 
 ## Review checklist
 
