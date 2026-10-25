@@ -25,6 +25,29 @@ export default defineConfig(({ mode }) => ({
     root: __dirname,
     // Concurrent docs/tests must not invalidate the live demo dependency cache.
     cacheDir: path.resolve(__dirname, mode === 'test' ? 'node_modules/.vite-tests' : 'node_modules/.vite-demos'),
+    // The composer loads lazily. Pre-bundle its Three.js add-ons at startup so
+    // deferred imports cannot hit stale optimizer URLs and silently fall back
+    // to a brighter, unprocessed development preview.
+    optimizeDeps: {
+        // Experimental HTML under concepts/ includes React/CDN imports that
+        // this Vue project does not install. Keep it out of the demo scan.
+        entries: [
+            'index.html',
+            'demo/index.html',
+            'demo-k8s/index.html',
+            'demo-health/v-ui/index.html',
+            'workshops/**/index.html',
+        ],
+        include: [
+            'three/examples/jsm/postprocessing/EffectComposer.js',
+            'three/examples/jsm/postprocessing/RenderPass.js',
+            'three/examples/jsm/postprocessing/UnrealBloomPass.js',
+            'three/examples/jsm/postprocessing/ShaderPass.js',
+            'three/examples/jsm/postprocessing/OutputPass.js',
+            'three/examples/jsm/postprocessing/GTAOPass.js',
+            'three/examples/jsm/shaders/FXAAShader.js',
+        ],
+    },
     server: {
         port: 5173,
         strictPort: true,

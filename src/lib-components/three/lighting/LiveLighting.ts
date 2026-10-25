@@ -27,7 +27,7 @@ export class LiveLighting {
         this.key.position.set(-7, 15, 13)
         this.key.shadow.camera = new THREE.OrthographicCamera(-8, 8, 8, -8, 0.5, 55)
         this.key.shadow.radius = 7
-        this.key.shadow.bias = -0.004
+        this.key.shadow.bias = -0.003
         this.key.shadow.normalBias = 0
         scene.add(this.fill, this.key)
         this.apply(lightingDefaults)

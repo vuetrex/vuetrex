@@ -1140,7 +1140,7 @@ export class VuetrexStage extends Scene implements VxStage {
 
         const size = bounds.getSize(new THREE.Vector3())
         const distance = frame.position.distanceTo(frame.target)
-        this.renderCamera.near = Math.max(0.01, distance / 1000)
+        this.renderCamera.near = Math.max(0.1, distance / 1000)
         this.renderCamera.far = Math.max(64, distance + size.length() * 3)
         this.renderCamera.updateProjectionMatrix()
         this.retargetCamera(frame.target, frame.position, options.duration)
@@ -1183,6 +1183,6 @@ export class VuetrexStage extends Scene implements VxStage {
     }
 
     private focusDirection(): THREE.Vector3 {
-        return new THREE.Vector3(0, 0.8, 1)
+        return new THREE.Vector3(0, 0.7, 0.7)
     }
 }

@@ -11,6 +11,8 @@ coverage/
 .yarn/
 .air/
 dist/
+dist-teaser/
+dist-workshop6/
 dist_types/
 temp/
 yarn.lock
