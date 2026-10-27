@@ -21,6 +21,19 @@ try {
     await mkdir(packageRoot, { recursive: true })
     execFileSync('tar', ['-xzf', join(projectRoot, packed.filename), '--strip-components=1', '-C', packageRoot])
     const manifest = JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8'))
+    // Runtime dependencies must remain imports rather than being embedded in the package.
+    const bundlePath = join(packageRoot, manifest.exports['.'].import)
+    const bundle = await readFile(bundlePath, 'utf8')
+    const sourceMap = JSON.parse(await readFile(`${bundlePath}.map`, 'utf8'))
+    assert.ok(manifest.peerDependencies.gsap, 'gsap must be a required peer')
+    assert.notEqual(manifest.peerDependenciesMeta?.gsap?.optional, true)
+    assert.ok(manifest.dependencies['troika-three-text'], 'Troika must be installed automatically')
+    assert.equal(manifest.peerDependencies['troika-three-text'], undefined)
+    for (const dependency of ['gsap', 'troika-three-text']) {
+        assert.ok(bundle.includes(`from "${dependency}"`), `${dependency} must remain an external import`)
+    }
+    assert.ok(!sourceMap.sources.some(source => /node_modules\/.*(?:gsap|troika|bidi-js|webgl-sdf-generator)/.test(source)),
+        'Animation and text dependencies must not be embedded in the library')
     const metadata = JSON.parse(await readFile(join(packageRoot, manifest['web-types']), 'utf8'))
     const root = metadata.contributions.html.elements[0]
     for (const item of [root, ...root.attributes]) {
@@ -35,7 +48,7 @@ try {
         }
     }
     await mkdir(join(projectRoot, 'node_modules', '@types'), { recursive: true })
-    for (const dependency of ['vue', 'three', 'gsap', '@types/three']) {
+    for (const dependency of ['vue', 'three', 'gsap', 'troika-three-text', '@types/three']) {
         await symlink(
             join(repositoryRoot, 'node_modules', dependency),
             join(projectRoot, 'node_modules', dependency),

@@ -1,3 +1,4 @@
+import { cafeElements } from './workshops/workshop7/elements.config.js'
 import { workshopElements } from './workshops/workshop2/elements.config.js'
 import * as path from 'node:path'
 import { createRequire } from 'node:module'
@@ -79,7 +80,9 @@ export default defineConfig(({ mode }) => ({
                     three: 'THREE'
                 }
             },
-            external: ['vue', 'three'],
+            // Keep runtime peers external, including GSAP/Troika subpath imports.
+            external: id => ['vue', 'three'].includes(id)
+                || /^(gsap|troika-three-text)(\/|$)/.test(id),
             // https://rollupjs.org/guide/en/#big-list-of-options
         },
         target: "esnext",
@@ -89,7 +92,7 @@ export default defineConfig(({ mode }) => ({
         vue({
         template: {
             compilerOptions: {
-                isCustomElement: workshopElements.isCustomElement
+                isCustomElement: tag => workshopElements.isCustomElement(tag) || cafeElements.isCustomElement(tag)
             }
         }}),
         glsl()

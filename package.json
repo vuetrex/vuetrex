@@ -63,8 +63,6 @@
   },
   "homepage": "https://github.com/exceeder/vuetrex#readme",
   "dependencies": {
-    "gsap": "^3.15.0",
-    "three": "^0.186.1",
     "troika-three-text": "^0.52.5"
   },
   "devDependencies": {
@@ -76,7 +74,9 @@
     "@vue/test-utils": "^2.5.1",
     "concurrently": "^10.0.5",
     "esbuild": "^0.28.2",
+    "gsap": "^3.15.0",
     "happy-dom": "^20.14.5",
+    "three": "^0.186.1",
     "typescript": "^6.0.3",
     "vite": "^8.3.2",
     "vite-plugin-glsl": "^1.6.2",
@@ -84,14 +84,6 @@
     "vitest": "^5.0.3",
     "vue": "^3.5.43",
     "vue-tsc": "^3.3.12"
-  },
-  "peerDependenciesMeta": {
-    "gsap": {
-      "optional": true
-    },
-    "troika-three-text": {
-      "optional": true
-    }
   },
   "peerDependencies": {
     "gsap": "^3.15.0",
