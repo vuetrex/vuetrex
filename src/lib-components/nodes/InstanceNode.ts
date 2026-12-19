@@ -1,9 +1,10 @@
+import { InstanceBufferWriter } from '../three/InstanceBufferWriter.js'
 import { watchSceneEffect } from '../diagnostics/sceneErrors.js'
 import type { Base } from '@/lib-components/nodes/Base.js'
 import { MaterialController } from '../styling/MaterialController.js'
 import { resolveMaterialBinding, type VxMaterialBinding } from '../styling/stylesheets.js'
 import * as THREE from 'three'
-import { markRaw, shallowReactive, watchEffect, type WatchStopHandle } from 'vue'
+import { markRaw, shallowReactive, computed, type WatchStopHandle } from 'vue'
 import { Node } from '@/lib-components/nodes/Node.js'
 import type { VuetrexStage } from '@/lib-components/three/stage.js'
 import type { VxEventMap } from '@/lib-components/three/element3d.js'
@@ -57,7 +58,6 @@ interface EncodedInstance<T> {
     effects?: Readonly<VxNodeEffects>
 }
 
-const hiddenMatrix = new THREE.Matrix4().makeScale(0, 0, 0)
 
 function nextCapacity(required: number): number {
     let capacity = 1
@@ -85,6 +85,7 @@ export class InstanceNode<T = unknown> extends Node {
     private readonly materialController: MaterialController
     private removed = false
     private mesh?: THREE.InstancedMesh
+    private writer?: InstanceBufferWriter
     private capacity = 0
     private geometry?: THREE.BufferGeometry
     private geometrySource?: InstanceGeometry
@@ -147,14 +148,14 @@ export class InstanceNode<T = unknown> extends Node {
     }
 
     protected override intrinsicSize(): THREE.Vector3 {
-        const bounds = this.encodedBounds()
+        const bounds = this.encodedBounds.value
         return bounds.isEmpty() ? new THREE.Vector3() : bounds.getSize(new THREE.Vector3())
     }
 
     override renderOffset(): THREE.Vector3 {
         if (this.state.anchor === 'origin') return new THREE.Vector3()
 
-        const bounds = this.encodedBounds()
+        const bounds = this.encodedBounds.value
         if (bounds.isEmpty()) return new THREE.Vector3()
 
         const center = bounds.getCenter(new THREE.Vector3())
@@ -175,16 +176,22 @@ export class InstanceNode<T = unknown> extends Node {
             const highestSlot = records.reduce((highest, record) => Math.max(highest, record.slot), -1)
             this.ensureMesh(geometry, nextCapacity(highestSlot + 1))
 
-            this.writeInstances(records, highestSlot + 1)
+            for (const r of records) this.writer!.write(r.slot, r.id, r.matrix, r.color, r.visible)
+            const spatial = this.writer!.commit(highestSlot + 1, this.freeSlots)
+            this.writeBloomMask(records)
 
             const parent = this.nearestAncestorObject()
+            const position = this.element.getPosition()
+            const moved = this.mesh!.parent !== parent || !this.mesh!.position.equals(position)
             if (this.mesh!.parent !== parent) parent.add(this.mesh!)
             this.mesh!.name = `el-${this.id}`
             this.mesh!.userData.el = this.element
-            this.mesh!.position.copy(this.element.getPosition())
+            this.mesh!.position.copy(position)
             this.applyObjectState(this.mesh!)
-            this.stage.connectors.update(this.element)
-            this.stage.invalidateContentBounds?.()
+            if (spatial || moved) {
+                this.stage.connectors.update(this.element)
+                this.stage.invalidateContentBounds?.()
+            }
         }, { flush: 'post' })
     }
 
@@ -285,28 +292,11 @@ export class InstanceNode<T = unknown> extends Node {
         this.clearMesh()
         this.capacity = capacity
         this.mesh = new THREE.InstancedMesh(geometry, this.material, capacity)
+        this.writer = new InstanceBufferWriter(this.mesh)
         this.mesh.castShadow = this.stage.shadowsEnabled?.() ?? true
         this.mesh.receiveShadow = this.stage.shadowsEnabled?.() ?? true
         this.element.mesh = this.mesh
         this.subscribeEvents()
-    }
-
-    private writeInstances(records: EncodedInstance<T>[], count: number): void {
-        for (let slot = 0; slot < count; slot++) {
-            this.mesh!.setMatrixAt(slot, hiddenMatrix)
-            this.mesh!.setColorAt(slot, new THREE.Color(0xffffff))
-        }
-        for (const record of records) {
-            this.mesh!.setMatrixAt(record.slot, record.visible ? record.matrix : hiddenMatrix)
-            this.mesh!.setColorAt(record.slot, record.color)
-        }
-        this.mesh!.count = count
-        this.mesh!.instanceMatrix.needsUpdate = true
-        this.mesh!.computeBoundingBox()
-        this.mesh!.computeBoundingSphere()
-        if (this.mesh!.instanceColor) this.mesh!.instanceColor.needsUpdate = true
-        this.writeBloomMask(records)
-        this.mesh!.computeBoundingSphere()
     }
 
     private writeBloomMask(records: EncodedInstance<T>[]): void {
@@ -316,33 +306,49 @@ export class InstanceNode<T = unknown> extends Node {
             delete this.mesh!.userData.vxInstanceBloomMask
             return
         }
-        const data = new Float32Array(this.capacity)
         const inherited = this.resolvedNodeEffects()
+        let changed = false
+        if (!this.bloomMask) {
+            const data = new Float32Array(this.capacity)
+            changed = true
+            this.bloomMask = new THREE.DataTexture(data, this.capacity, 1, THREE.RedFormat, THREE.FloatType)
+            this.bloomMask.minFilter = this.bloomMask.magFilter = THREE.NearestFilter
+        }
+        const data = this.bloomMask.image.data as Float32Array
         let any = false
         for (const record of records) {
             const bloom = record.effects?.bloom ?? inherited.bloom
             const gain = record.effects?.bloomGain ?? inherited.bloomGain
-            if (record.visible && bloom === 'include') { data[record.slot] = gain; any ||= gain > 0 }
+            const value = record.visible && bloom === 'include' ? Math.fround(gain) : 0
+            any ||= value > 0
+            if (data[record.slot] === value) continue
+            data[record.slot] = value
+            changed = true
         }
-        if (!this.bloomMask || this.bloomMask.image.width !== this.capacity) {
-            this.bloomMask?.dispose()
-            this.bloomMask = new THREE.DataTexture(data, this.capacity, 1, THREE.RedFormat, THREE.FloatType)
-            this.bloomMask.minFilter = this.bloomMask.magFilter = THREE.NearestFilter
-        } else this.bloomMask.image.data = data
+        for (const slot of this.freeSlots) {
+            if (slot >= data.length || data[slot] === 0) continue
+            data[slot] = 0
+            changed = true
+        }
+        if (!changed) return
         this.bloomMask.needsUpdate = true
         this.mesh!.userData.vxInstanceBloomMask = { texture: this.bloomMask, size: this.capacity, any }
     }
 
-    private encodedBounds(): THREE.Box3 {
+    private readonly encodedBounds = computed(() => {
         const geometry = this.resolveGeometry()
         const localBounds = geometry.boundingBox ?? new THREE.Box3()
         const result = new THREE.Box3()
-        for (const record of this.encodeItems()) {
-            if (!record.visible) continue
-            result.union(localBounds.clone().applyMatrix4(record.matrix))
+        const transformed = new THREE.Box3()
+        const encoding = this.state.encoding
+        const items = this.state.items ?? []
+        for (let i = 0; i < items.length; i++) {
+            if (encoding?.visible?.(items[i], i) === false) continue
+            const matrix = encoding?.transform(items[i], i) ?? this.defaultMatrix(i)
+            result.union(transformed.copy(localBounds).applyMatrix4(matrix))
         }
         return result
-    }
+    })
 
     private clearMesh(): void {
         if (!this.mesh) return
@@ -359,6 +365,7 @@ export class InstanceNode<T = unknown> extends Node {
         this.mesh.dispose()
         this.bloomMask?.dispose()
         this.bloomMask = undefined
+        this.writer = undefined
         this.mesh = undefined
         this.element.mesh = null
     }

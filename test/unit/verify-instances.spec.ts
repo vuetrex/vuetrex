@@ -43,6 +43,46 @@ const encoding: InstanceEncoding<Item> = {
 }
 
 describe('InstanceNode', () => {
+    it('updates only the selected colours and preserves pending ranges across flushes', async () => {
+        const { node, connectors } = fixture()
+        const items = Array.from({ length: 625 }, (_, i) => ({ id: String(i), x: i / 10, color: 0x123456 }))
+        const select = (index: number) => node.setStateValue('items',
+            items.map((item, i) => i === index ? { ...item, color: 0xff0000 } : item))
+        node.setStateValue('encoding', encoding)
+        select(1)
+        node.syncWithThree()
+        await nextTick()
+        const mesh = node.element.mesh as THREE.InstancedMesh
+        const matrix = vi.spyOn(mesh, 'setMatrixAt')
+        const color = vi.spyOn(mesh, 'setColorAt')
+        const box = vi.spyOn(mesh, 'computeBoundingBox')
+        const sphere = vi.spyOn(mesh, 'computeBoundingSphere')
+        connectors.update.mockClear()
+        select(2)
+        await nextTick()
+        expect(color).toHaveBeenCalledTimes(2)
+        expect(mesh.instanceColor!.updateRanges).toEqual([{ start: 3, count: 6 }])
+        select(20)
+        await nextTick()
+        select(20)
+        await nextTick()
+        expect(color).toHaveBeenCalledTimes(4)
+        expect(mesh.instanceColor!.updateRanges).toContainEqual({ start: 60, count: 3 })
+        expect(matrix).not.toHaveBeenCalled()
+        expect(box).not.toHaveBeenCalled()
+        expect(sphere).not.toHaveBeenCalled()
+        expect(connectors.update).not.toHaveBeenCalled()
+        node.setStateValue('items', items.map((item, i) => ({
+            ...item, x: (624 - i) / 10, color: i === 20 ? 0xff0000 : item.color,
+        })))
+        await nextTick()
+        expect(matrix).toHaveBeenCalledTimes(624)
+        expect(color).toHaveBeenCalledTimes(4)
+        expect(box).toHaveBeenCalledTimes(1)
+        expect(sphere).toHaveBeenCalledTimes(1)
+        node.onRemoved()
+    })
+
     it('is registered as the vx-instances built-in', () => {
         expect(types['vx-instances']).toBe(InstanceNode)
     })
@@ -108,6 +148,40 @@ describe('InstanceNode', () => {
         expect(node.instanceHitAt(1)?.id).toBe('pod-b')
     })
 
+    it('hides holes, restores visibility and disposes replaced buffers on growth', async () => {
+        const { node } = fixture()
+        const items = ['a', 'b', 'c', 'd', 'e'].map((id, x) => ({ id, x, color: 0xffffff }))
+        node.setStateValue('encoding', { ...encoding, visible: item => item.x >= 0 } satisfies InstanceEncoding<Item>)
+        node.setStateValue('items', items.slice(0, 3))
+        node.syncWithThree()
+        await nextTick()
+        const mesh = node.element.mesh as THREE.InstancedMesh
+        const dispose = vi.spyOn(mesh, 'dispose')
+        const matrices = vi.spyOn(mesh, 'setMatrixAt')
+        const colors = vi.spyOn(mesh, 'setColorAt')
+        node.setStateValue('items', [items[0], { ...items[1], x: -1 }, items[2]])
+        await nextTick()
+        expect(matrices).toHaveBeenCalledTimes(1)
+        expect(mesh.instanceMatrix.array[16]).toBe(0)
+        node.setStateValue('items', items.slice(0, 3))
+        await nextTick()
+        expect(mesh.instanceMatrix.array[16]).toBe(1)
+        node.setStateValue('items', [items[0], items[2]])
+        await nextTick()
+        expect(node.instanceHitAt(1)).toBeUndefined()
+        expect(mesh.instanceMatrix.array[16]).toBe(0)
+        expect(colors).not.toHaveBeenCalled()
+        node.setStateValue('items', items)
+        await nextTick()
+        expect(dispose).toHaveBeenCalledTimes(1)
+        const replacement = node.element.mesh as THREE.InstancedMesh
+        expect(replacement.count).toBe(5)
+        expect(replacement.instanceMatrix.array[16]).toBe(1)
+        const removed = vi.spyOn(replacement, 'dispose')
+        node.onRemoved()
+        expect(removed).toHaveBeenCalledTimes(1)
+    })
+
     it('reports encoded geometry bounds to parent layouts', () => {
         const { node } = fixture()
         node.setStateValue('items', [
@@ -165,6 +239,21 @@ describe('InstanceNode', () => {
         expect(values[0]).toBe(0)
         expect(values[1]).toBeCloseTo(0.4)
         expect(mesh.geometry.getAttribute('vxBloomMask')).toBeUndefined()
+        const version = mask.texture.version
+        const writes = vi.spyOn(mesh, 'setMatrixAt')
+        node.setStateValue('items', [
+            { id: 'dark', x: 0, color: 0x112233 },
+            { id: 'bright', x: 1, color: 0xffffff },
+        ])
+        await nextTick()
+        expect(mask.texture.version).toBe(version)
+        expect(mask.texture.image.data).toBe(values)
+        expect(writes).not.toHaveBeenCalled()
+        node.setStateValue('items', [{ id: 'dark', x: 0, color: 0x112233 }])
+        await nextTick()
+        expect(values[1]).toBe(0)
+        expect(mesh.userData.vxInstanceBloomMask.any).toBe(false)
+        node.onRemoved()
     })
 
     it('refreshes inherited bloom policy and gain without replacing mesh or mask texture', async () => {

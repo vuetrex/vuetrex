@@ -22,24 +22,16 @@
         <vx-box name="e1" id="e1" size="1"/>
       </vx-row>
     </vx-layer>
-    <!-- Automatic ports and corridors are planned together for this collection. -->
-    <vx-connectors scope="tab-a" route-strategy="orthogonal"
-      stroke-color="#a8f5ff" stroke-width="0.012" stroke-opacity="0.6" marker-end="none">
-      <vx-edge v-for="(el, i) in items" :key="'a' + i + ':b2'" :from="'a' + i" to="b2" />
-      <vx-edge v-if="items.length" key="b2:a0" from="b2" to="a0" />
-      <vx-edge key="b3:b2" from="b3" to="b2" />
-      <vx-edge key="c2:b3" from="c2" to="b3" />
-      <vx-edge key="d1:c2" from="d1" to="c2" />
-      <vx-edge v-if="extraRow" key="e1:d1" from="e1" to="d1" />
-    </vx-connectors>
+    <vx-connectors scope="tab-a" :graph="graph" />
   </vuetrex>
 </template>
 
 <script lang="ts">
-import {ref} from 'vue';
+import {computed, defineComponent, ref} from 'vue';
 import {Vuetrex} from '@/lib-components/index.js';
+import {tabAConnectors} from '../connectors/tabA.js';
 
-export default {
+export default defineComponent({
   components: {
     Vuetrex
   },
@@ -53,7 +45,8 @@ export default {
       default: false
     }
   },
-  setup() {
+  setup(props) {
+    const graph = computed(() => tabAConnectors(props.items.length, props.extraRow));
     const counter = ref(0);
     const camera = ref("scene"); //initially point camera to the overview
 
@@ -67,11 +60,12 @@ export default {
     }
 
     return {
+      graph,
       camera,
       counter,
       cylinderClick,
       dBoxClick
     }
   }
-}
+})
 </script>

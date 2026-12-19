@@ -69,9 +69,6 @@ export class GeometryNode extends Node {
     private evaluationMs = 0
     private updateKind: GeometryUpdateKind = 'empty'
     private topologyBuildCount = 0
-    private previousTopologySignature?: string
-    private previousStructureSignature?: string
-    private previousAttributeSignature?: string
 
     constructor(stage: VuetrexStage) {
         super(stage)
@@ -171,6 +168,8 @@ export class GeometryNode extends Node {
     syncWithThree(): void {
         if (this.compileStopHandle || this.removed) return
 
+        // Keep the previous evaluation off the reactive dependency list of this writer.
+        let previous: Evaluation | undefined
         this.compileStopHandle = watchSceneEffect(this, () => {
             if (this.parent.value === null) return
             const graph = this.state.graph
@@ -182,15 +181,21 @@ export class GeometryNode extends Node {
                 const set = graph
                     ? new GeometryEvaluator(this.prototypes, parameters).evaluate(graph)
                     : { records: [] }
-                this.realizer.realize(set)
+                const batchChanged = this.realizer.realize(set)
+                // CPU layout and connectors retain precision below a Float32 instance buffer step.
+                const changes = compareEvaluation(previous, set)
+                const spatial = batchChanged || changes.spatial
+                previous = changes.current
                 this.compiledSet.value = markRaw(set)
-                this.compiledBounds.value = geometrySetBounds(set)
-                this.captureDiagnostics(set)
+                if (spatial) this.compiledBounds.value = geometrySetBounds(set)
+                this.updateKind = changes.kind
                 this.topologyBuildCount += this.prototypes.sharedCreationCount - priorCreations
                 this.evaluationCount++
                 this.evaluationMs = currentTime() - start
-                this.realizationRevision.value++
+                // Group and item selectors can change connector endpoints without moving a slot.
+                if (spatial || changes.structure) this.realizationRevision.value++
             } catch (error) {
+                previous = undefined
                 this.realizer.realize({ records: [] })
                 this.compiledSet.value = { records: [] }
                 this.compiledBounds.value = new THREE.Box3()
@@ -199,7 +204,6 @@ export class GeometryNode extends Node {
             } finally {
                 this.prototypes.endCompilation()
             }
-            this.stage.invalidateContentBounds?.()
         }, { flush: 'post' })
 
         this.materialStopHandle = watchSceneEffect(this, () => {
@@ -293,36 +297,47 @@ export class GeometryNode extends Node {
             topologyBuildCount: this.topologyBuildCount,
         })
     }
+}
 
-    private captureDiagnostics(set: GeometrySet): void {
-        const topology = [...new Set(set.records.map(record => record.prototype.signature))].sort().join('|')
-        const structure = set.records.map(record => [
-            record.key,
-            record.prototype.signature,
-            record.materialKey,
-            record.groups.join(','),
-        ].join(':')).join('|')
-        const attributes = set.records.map(record => [
-            record.matrix.elements.join(','),
-            record.color.getHexString(),
-            record.visible ? '1' : '0',
-        ].join(':')).join('|')
+interface Evaluation {
+    set: GeometrySet
+    topology: Set<string>
+    // The application may mutate an item in place between evaluations.
+    itemIds: (string | undefined)[]
+}
 
-        this.updateKind = set.records.length === 0
-            ? 'empty'
-            : this.previousTopologySignature === undefined
-                ? 'initial'
-                : topology !== this.previousTopologySignature
-                    ? 'topology'
-                    : structure !== this.previousStructureSignature
-                        ? 'structure'
-                        : attributes !== this.previousAttributeSignature
-                            ? 'attributes'
-                            : 'unchanged'
-        this.previousTopologySignature = topology
-        this.previousStructureSignature = structure
-        this.previousAttributeSignature = attributes
+function compareEvaluation(previous: Evaluation | undefined, set: GeometrySet) {
+    const topology = new Set<string>()
+    const itemIds: (string | undefined)[] = []
+    let spatial = previous?.set.records.length !== set.records.length
+    let structure = spatial
+    let attributes = false
+
+    for (const [index, record] of set.records.entries()) {
+        topology.add(record.prototype.signature)
+        const id = itemId(record.context.item)
+        itemIds.push(id)
+        const prior = previous?.set.records[index]
+        if (!previous || !prior) continue
+
+        const identityChanged = record.key !== prior.key || record.prototype.signature !== prior.prototype.signature
+        const moved = record.visible !== prior.visible || !record.matrix.equals(prior.matrix)
+        spatial ||= identityChanged || moved
+        attributes ||= moved || !record.color.equals(prior.color)
+        structure ||= identityChanged || record.materialKey !== prior.materialKey
+            || record.context.domainKey !== prior.context.domainKey || id !== previous.itemIds[index]
+            || record.groups.length !== prior.groups.length
+            || record.groups.some((group, i) => group !== prior.groups[i])
     }
+
+    let kind: GeometryUpdateKind
+    if (!set.records.length) kind = 'empty'
+    else if (!previous) kind = 'initial'
+    else if (topology.size !== previous.topology.size || [...topology].some(key => !previous.topology.has(key))) {
+        kind = 'topology'
+    } else if (structure) kind = 'structure'
+    else kind = attributes ? 'attributes' : 'unchanged'
+    return { current: { set, topology, itemIds }, spatial, structure, kind }
 }
 
 function itemId(item: unknown): string | undefined {
