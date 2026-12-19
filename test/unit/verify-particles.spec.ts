@@ -37,13 +37,14 @@ async function flush() {
     await nextTick()
 }
 
-function pointObject(node: ParticleNode): THREE.Points {
+function pointObject(node: ParticleNode) {
     let result: THREE.Points | undefined
     node.group.traverse(object => {
         if ((object as THREE.Points).isPoints) result = object as THREE.Points
     })
     if (!result) throw new Error('Expected a particle Points object.')
-    return result
+    if (!(result.material instanceof THREE.ShaderMaterial)) throw new Error('Expected a shader material.')
+    return result as THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>
 }
 
 describe('ParticleNode', () => {

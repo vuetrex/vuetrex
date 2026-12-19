@@ -214,7 +214,7 @@ describe('composer controller ownership', () => {
     })
 
     it('loads the backend only on demand, applies the latest options, and cancels late setup', async () => {
-        const makeScene = () => Object.assign(Object.create(Scene.prototype) as Scene, {
+        const makeScene = (): Scene => Object.assign(Object.create(Scene.prototype), {
             renderer: Object.assign(rendererFixture(), { render: vi.fn(), dispose: vi.fn(), forceContextLoss: vi.fn() }),
             scene: new THREE.Scene(), renderCamera: new THREE.PerspectiveCamera(), domParent: document.createElement('div'),
             stopRenderLoop: vi.fn(), removeEventListeners: vi.fn(),

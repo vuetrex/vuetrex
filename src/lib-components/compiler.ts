@@ -1,6 +1,8 @@
 import type { ClassComponent, FunctionalComponent } from './nodes/types.js'
 
-/** Exact built-in renderer tags; Vue components such as vx-stylesheet are excluded. */
+/** Exact built-in renderer tags; Vue components such as vx-stylesheet are excluded.
+ * @public
+ */
 export const builtinElementTags = Object.freeze([
     'vx-composer', 'vx-lighting', 'vx-environment', 'vx-camera', 'vx-floor', 'vx-group', 'vx-layer',
     'vx-row', 'vx-stack', 'vx-ring', 'vx-connectors', 'vx-edge', 'vx-port', 'vx-panel',
@@ -10,6 +12,7 @@ export const builtinElementTags = Object.freeze([
 
 /** Share this configuration between the Vue compiler and runtime registration.
  * This module has no runtime dependencies on Vue, Three.js, or renderer classes.
+ * @public
  */
 export function createElementConfig<const Tags extends readonly string[]>(customTags: Tags) {
     const custom = new Set(customTags)
@@ -41,5 +44,7 @@ export function createElementConfig<const Tags extends readonly string[]>(custom
     })
 }
 
-/** Compiler predicate for applications that use only built-in scene elements. */
+/** Compiler predicate for applications that use only built-in scene elements.
+ * @public
+ */
 export const isVuetrexElement = createElementConfig([]).isCustomElement

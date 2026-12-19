@@ -1,3 +1,4 @@
+import type { GeometrySource } from '@/lib-components/geometry/types.js'
 import { describe, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
 import { Base } from '@/lib-components/nodes/Base.js'
@@ -470,7 +471,8 @@ describe('connector host and runtime', () => {
         addEndpoint('b', new THREE.Vector3(3, 0, -1))
         addEndpoint('c', new THREE.Vector3(3, 0, 1))
         const marker = geo.box({ width: 0.08, height: 0.08, depth: 0.08 })
-        const edges = connectors.edges([
+        type Edge = { id: string; from: string; to: string }
+        const edges = connectors.edges<Edge>([
             { id: 'ab', from: 'a', to: 'b' },
             { id: 'ac', from: 'a', to: 'c' },
         ], { from: ({ item }) => item.from, to: ({ item }) => item.to })
@@ -480,8 +482,8 @@ describe('connector host and runtime', () => {
             .stroke({ key: 'shaft', width: 0.012, dash: [0.09, 0.04] })
             .marker({ end: marker })
             .flow(route => particles.path(route.points, { key: route.key, item: route.item, count: 3 }))
-            .geometry(route => geo.line({ points: route.points, thickness: 0.006 }))
-        const graph = edges.join(connectors.bus('a', ['b', 'c'], { key: 'fanout' }).stroke())
+            .geometry(route => geo.line({ points: route.points, thickness: 0.006 }) as GeometrySource<Edge>)
+        const graph = edges.join(connectors.bus<Edge>('a', ['b', 'c'], { key: 'fanout' }).stroke())
 
         controller.reconcile('owner', compileConnectors(graph))
         const diagnostics = controller.connectorDiagnostics()

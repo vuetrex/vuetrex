@@ -78,7 +78,7 @@ import { tree2 } from './tree.js'
 import { SoftBox } from './SoftBox.js'
 import { arc, boardTraces, cableEntranceParameters, cableField, dial, entranceAmount } from './geometry.js'
 import { boardLettering, instruments, instrumentSurface } from './surfaces.js'
-import type {VuetrexStage, VxStage} from '@/lib-components/three/stage.js'
+import { VuetrexStage, type VxStage } from '@/lib-components/three/stage.js'
 
 const relief = ref(false)
 const planDirection = [0, 1, 0.025] as const
@@ -96,7 +96,9 @@ function replay() {
   progress.value = reducedMotion ? 1 : 0
   if (!reducedMotion) entranceTween = gsap.to(progress, { value: 1, duration: 2, ease: 'none' })
 }
-async function onReady(value: VuetrexStage) {
+async function onReady(value: VxStage) {
+  // This workshop reads the concrete camera pose to animate its entrance.
+  if (!(value instanceof VuetrexStage)) return
   stage = value
   // Ready precedes the inner renderer mount; wait until all scene hosts exist.
   await nextTick()

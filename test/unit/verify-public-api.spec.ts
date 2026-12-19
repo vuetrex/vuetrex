@@ -9,13 +9,13 @@ describe('public API cleanup', () => {
         for (const name of [
             'Node', 'GroupNode', 'Row', 'Stack', 'Ring', 'Layer', 'Panel', 'Spacer',
             'MeshNode', 'Box', 'Cylinder', 'Wedge', 'InstanceNode', 'GeometryNode',
-        ]) {
-            expect(api[name as keyof typeof api], name).toBeTypeOf('function')
+        ] as const) {
+            expect(api[name], name).toBeTypeOf('function')
         }
         for (const name of [
             'horizontalLayout', 'depthLayout', 'stackLayout', 'ringLayout', 'gridLayout', 'layoutWithDirection',
-        ]) {
-            expect(api[name as keyof typeof api], name).toBeDefined()
+        ] as const) {
+            expect(api[name], name).toBeDefined()
         }
         for (const name of ['Root', 'nodeOps', 'patchProp', 'GeometryEvaluator', 'GeometryRealizer']) {
             expect(api).not.toHaveProperty(name)

@@ -13,7 +13,7 @@ import type { VxMaterialProps } from '@/lib-components/styling/types.js'
 import { resolveMaterial } from '@/lib-components/styling/resolveMaterial.js'
 import type { VxNodeEffects } from '../../scene/composer.js'
 
-const hiddenMatrix = new THREE.Matrix4().makeScale(0, 0, 0)
+import { InstanceBufferWriter } from '../../three/InstanceBufferWriter.js'
 
 function nextCapacity(required: number): number {
     let capacity = 1
@@ -22,6 +22,7 @@ function nextCapacity(required: number): number {
 }
 
 interface MeshBatch {
+    writer: InstanceBufferWriter
     prototype: GeometryPrototype
     materialKey: string
     mesh: THREE.InstancedMesh
@@ -57,7 +58,8 @@ export class GeometryRealizer {
         private readonly shadowsEnabled: () => boolean,
     ) { this.defaults = readMaterial(material) }
 
-    realize(set: GeometrySet): void {
+    realize(set: GeometrySet): boolean {
+        let spatial = false
         const meshRecords = new Map<string, GeometryRecord[]>()
         const lineRecords = new Map<string, GeometryRecord>()
         const activeMaterialKeys = new Set<string>()
@@ -75,23 +77,43 @@ export class GeometryRealizer {
 
         for (const [batchKey, batch] of [...this.batches]) {
             if (meshRecords.has(batchKey)) continue
+            spatial = true
             this.removeBatch(batch)
             this.batches.delete(batchKey)
         }
-        for (const [batchKey, records] of meshRecords) this.writeBatch(batchKey, records)
+        for (const [batchKey, records] of meshRecords) spatial = this.writeBatch(batchKey, records) || spatial
 
         for (const [key, entry] of [...this.lines]) {
             if (lineRecords.has(key)) continue
+            spatial = true
             entry.line.removeFromParent()
             entry.material.dispose()
             this.lines.delete(key)
         }
-        for (const [key, record] of lineRecords) this.writeLine(key, record)
+        for (const [key, record] of lineRecords) spatial = this.writeLine(key, record) || spatial
         for (const [key, material] of this.channelMaterials) {
             if (activeMaterialKeys.has(key)) continue
             material.dispose()
             this.channelMaterials.delete(key)
         }
+        return spatial
+    }
+
+    /** Attribute-only changes from a terminal map with an unchanged input set. */
+    patch(records: Iterable<GeometryRecord>): void {
+        const touched = new Set<MeshBatch>()
+        for (const record of records) {
+            const key = `${record.prototype.signature}\u0000${record.materialKey}`
+            if (record.prototype.topology === 'line') {
+                this.writeLine(`${key}\u0000${record.key}`, record)
+                continue
+            }
+            const batch = this.batches.get(key)!
+            const slot = batch.slotByKey.get(record.key)!
+            batch.writer.write(slot, record.key, record.matrix, record.color, record.visible)
+            touched.add(batch)
+        }
+        for (const batch of touched) batch.writer.commit(batch.mesh.count, [])
     }
 
     updateIdentity(element: Element3d, id: string, disabled: boolean): void {
@@ -159,12 +181,12 @@ export class GeometryRealizer {
 
     private makeBatch(prototype: GeometryPrototype, materialKey: string, capacity: number): MeshBatch {
         const mesh = new THREE.InstancedMesh(prototype.geometry, this.materialFor(materialKey), capacity)
-        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
         mesh.castShadow = this.shadowsEnabled()
         mesh.receiveShadow = this.shadowsEnabled()
         this.group.add(mesh)
         mesh.userData.vxBloomEffects = this.materialEffects[materialKey]
         const batch: MeshBatch = {
+            writer: new InstanceBufferWriter(mesh),
             prototype,
             materialKey,
             mesh,
@@ -189,7 +211,7 @@ export class GeometryRealizer {
         return replacement
     }
 
-    private writeBatch(batchKey: string, records: readonly GeometryRecord[]): void {
+    private writeBatch(batchKey: string, records: readonly GeometryRecord[]): boolean {
         let batch = this.batches.get(batchKey)
             ?? this.makeBatch(records[0].prototype, records[0].materialKey, nextCapacity(records.length))
         const activeKeys = new Set(records.map(record => record.key))
@@ -210,14 +232,9 @@ export class GeometryRealizer {
         this.batches.set(batchKey, batch)
 
         const highestSlot = records.reduce((highest, record) => Math.max(highest, batch.slotByKey.get(record.key) ?? -1), -1)
-        for (let slot = 0; slot <= highestSlot; slot++) {
-            batch.mesh.setMatrixAt(slot, hiddenMatrix)
-            batch.mesh.setColorAt(slot, new THREE.Color(0xffffff))
-        }
         for (const record of records) {
             const slot = batch.slotByKey.get(record.key)!
-            batch.mesh.setMatrixAt(slot, record.visible ? record.matrix : hiddenMatrix)
-            batch.mesh.setColorAt(slot, record.color)
+            batch.writer.write(slot, record.key, record.matrix, record.color, record.visible)
             batch.hitBySlot[slot] = {
                 id: semanticId(record),
                 item: record.context.item,
@@ -227,15 +244,12 @@ export class GeometryRealizer {
                 groups: record.groups,
             }
         }
-        batch.mesh.count = highestSlot + 1
-        batch.mesh.instanceMatrix.needsUpdate = true
-        if (batch.mesh.instanceColor) batch.mesh.instanceColor.needsUpdate = true
-        batch.mesh.computeBoundingBox()
-        batch.mesh.computeBoundingSphere()
+        return batch.writer.commit(highestSlot + 1, batch.freeSlots)
     }
 
-    private writeLine(key: string, record: GeometryRecord): void {
+    private writeLine(key: string, record: GeometryRecord): boolean {
         let entry = this.lines.get(key)
+        const spatial = !entry || entry.line.visible !== record.visible || !entry.line.matrix.equals(record.matrix)
         if (!entry) {
             const material = new THREE.LineBasicMaterial({ color: 0xffffff })
             const line = new THREE.Line(record.prototype.geometry, material)
@@ -259,6 +273,7 @@ export class GeometryRealizer {
         entry.line.matrixWorldNeedsUpdate = true
         entry.line.visible = record.visible
         this.updateLineMaterial(entry)
+        return spatial
     }
 
     private updateLineMaterial(entry: LineEntry): void {

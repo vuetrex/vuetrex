@@ -141,19 +141,39 @@ try {
     // Exercise actual template inference as well as TypeScript object assignments.
     const template = (attributes) => `<script setup lang="ts">\nimport { Vuetrex, VxStylesheet, defineVxStyleSheet } from '@exceeder/vuetrex'\nconst sheet = defineVxStyleSheet({ common: { materials: { accent: { base: { color: 'red' } } } } })\n</script>\n<template><vx-stylesheet :sheets="[sheet]"><Vuetrex ${attributes} /></vx-stylesheet></template>`
     await writeFile(join(projectRoot, 'Root.vue'), template(':camera="{ orbit: { target: [0, 0, 0], height: 9, radius: 24, azimuth: -30 } }" :settings="{ fog: { near: 20 } }" :sheets="[sheet]" scheme="system" :stopped="false" @ready="stage => stage.camera.timeline({ yoyo: true }).to({ azimuth: 30 }, { duration: 60 })"'))
+    await cp(join(repositoryRoot, 'test', 'esm-module', 'StrictScene.vue'), join(projectRoot, 'Scene.vue'))
     await writeFile(join(projectRoot, 'vue-tsconfig.json'), JSON.stringify({
-        extends: './tsconfig.json', include: ['Root.vue'], vueCompilerOptions: { strictTemplates: true },
+        extends: './tsconfig.json', include: ['Root.vue', 'Scene.vue'], vueCompilerOptions: { strictTemplates: true },
     }))
-    const vueCheck = () => execFileSync(process.execPath, [
+    const vueCheck = (stdio = 'pipe') => execFileSync(process.execPath, [
         join(repositoryRoot, 'node_modules', 'vue-tsc', 'bin', 'vue-tsc.js'),
         '-p', join(projectRoot, 'vue-tsconfig.json'),
-    ], { encoding: 'utf8', stdio: 'pipe' })
-    vueCheck()
+    ], { encoding: 'utf8', stdio })
+    vueCheck('inherit')
+    await writeFile(join(projectRoot, 'Scene.vue'), `<script setup lang="ts">
+import { Vuetrex } from '@exceeder/vuetrex'
+</script>
+<template>
+  <Vuetrex>
+    <vx-box :heigth="2" />
+    <vx-box :height="false" />
+    <vx-box @click="e => e.missingField" />
+    <vx-instances :items="[{ id: 'a' }]" :key-by="item => item.missingKey" />
+    <vx-lighting shadow-quality="ultra" />
+    <vx-unknown />
+  </Vuetrex>
+</template>`)
     await writeFile(join(projectRoot, 'Root.vue'), template(':stopped="123" :settings="{ fog: { near: \'bad\' } }" @ready="stage => stage.nonexistentMethod()"'))
     assert.throws(vueCheck, error => {
         assert.match(error.stdout, /not assignable to type 'boolean/)
         assert.match(error.stdout, /not assignable to type 'number/)
         assert.match(error.stdout, /nonexistentMethod/)
+        assert.match(error.stdout, /heigth.*height/)
+        assert.match(error.stdout, /'false' is not assignable to type 'number/)
+        assert.match(error.stdout, /missingField.*VxMouseEvent/)
+        assert.match(error.stdout, /missingKey.*id: string/)
+        assert.match(error.stdout, /ultra.*not assignable/)
+        assert.match(error.stdout, /vx-unknown/)
         return true
     })
 

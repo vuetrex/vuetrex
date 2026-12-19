@@ -271,29 +271,19 @@ export class GeometryEvaluator {
         return { records }
     }
 
+    /** Resolve the input at the same path as a normal root parameter map. */
+    mappingInput(source: GeometrySource): GeometrySet {
+        return this.evaluateNode(sourceInput(source, 'geometry'), 'root/geometry')
+    }
+
     private evaluateParameterMap(source: GeometrySource, path: string): GeometrySet {
         const input = this.evaluateNode(sourceInput(source, 'geometry'), `${path}/geometry`)
         const options = source.parameters as ParameterMapOptions
         return {
             records: input.records.map((record, index) => {
-                const key = `${source.key ?? path}/${record.key}`
-                const context = Object.freeze({ ...record.context, key, index })
-                const position = evaluateField(options.position, context, this.parameters)
-                const rotation = evaluateField(options.rotation, context, this.parameters)
-                const scale = evaluateField(options.scale, context, this.parameters)
-                const colorValue = evaluateField(options.color, context, this.parameters)
-                const visibleValue = evaluateField(options.visible, context, this.parameters)
-                const localMatrix = composeTransform({ translate: position, rotate: rotation, scale })
-                const transformed = composeInRecordDomain(record, localMatrix)
-                const mappedRecord = { ...record, ...transformed, context } as GeometryRecord
-                const mappedContext = contextAt(mappedRecord, key, index)
-                return cloneRecord(record, {
-                    key,
-                    ...transformed,
-                    context: mappedContext,
-                    color: colorValue === undefined ? record.color.clone() : new THREE.Color(colorValue),
-                    visible: record.visible && (visibleValue ?? true),
-                })
+                const context = mappingContext(record, source.key ?? path, index)
+                return mappedRecord(record, context, mappedTransform(record, context, options, this.parameters),
+                    mappedColor(record, context, options, this.parameters), mappedVisibility(record, context, options, this.parameters))
             }),
         }
     }
@@ -360,6 +350,38 @@ export class GeometryEvaluator {
             }),
         }
     }
+}
+
+export function mappingContext(record: GeometryRecord, prefix: string, index: number): GeometryContext {
+    return Object.freeze({ ...record.context, key: `${prefix}/${record.key}`, index })
+}
+
+export function mappedTransform(record: GeometryRecord, context: GeometryContext, options: ParameterMapOptions,
+    parameters: GeometryParameterValues) {
+    const transformed = composeInRecordDomain(record, composeTransform({
+        translate: evaluateField(options.position, context, parameters),
+        rotate: evaluateField(options.rotation, context, parameters),
+        scale: evaluateField(options.scale, context, parameters),
+    }))
+    const mapped = { ...record, ...transformed, context }
+    return { ...transformed, context: contextAt(mapped, context.key, context.index) }
+}
+
+export function mappedColor(record: GeometryRecord, context: GeometryContext, options: ParameterMapOptions,
+    parameters: GeometryParameterValues): THREE.Color {
+    const value = evaluateField(options.color, context, parameters)
+    return value === undefined ? record.color.clone() : new THREE.Color(value)
+}
+
+export function mappedVisibility(record: GeometryRecord, context: GeometryContext, options: ParameterMapOptions,
+    parameters: GeometryParameterValues): boolean {
+    const visible = evaluateField(options.visible, context, parameters)
+    return record.visible && (visible ?? true)
+}
+
+export function mappedRecord(record: GeometryRecord, context: GeometryContext, transform: ReturnType<typeof mappedTransform>,
+    color: THREE.Color, visible: boolean): GeometryRecord {
+    return cloneRecord(record, { key: context.key, ...transform, color, visible })
 }
 
 export function evaluateGeometry(

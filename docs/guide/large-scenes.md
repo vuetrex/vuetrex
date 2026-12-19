@@ -101,6 +101,31 @@ interface InstanceHit<T> {
 
 That allows one rendered mesh to remain selectable by domain identity.
 
+## Update a few metrics in a large collection
+
+Keep the item array and encoding stable while metrics change. Vue tracks which keys each callback reads.
+For example, use this color callback in the pod encoding above.
+
+```ts
+import { reactive } from 'vue'
+
+const load = reactive(new Map<string, number>())
+const color = (pod: Pod) => (load.get(pod.id) ?? 0) > 80 ? 0xff591f : 0x234aff
+
+// A new sample affects the color channel for the block containing pod-42.
+load.set('pod-42', 93)
+```
+
+Vuetrex batches dependency tracking in blocks of 32 items. A single sample can reevaluate neighboring
+colors, while transforms, visibility and effects retain their cached results. Keep callbacks pure and
+read reactive values inside them. A shared value read by every color callback invalidates every color
+block. For sparse selection, read `selected.has(pod.id)` from a reactive `Set` and update its membership.
+
+For procedural geometry, put frequently changing fields in a final `.parameterMap(...)` on a stable graph.
+Changes to those fields can reuse upstream distribution and prototypes. Replacing a graph or changing
+distribution inputs requires a full evaluation. Reordering or replacing the instance array reconciles
+keys and rebuilds the blocks. Spatial changes can still require a full bounds calculation.
+
 ## Know the current boundary
 
 The first instancing implementation supports:

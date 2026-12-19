@@ -14,6 +14,8 @@ dist/
 dist-teaser/
 dist-workshop6/
 dist-workshop7/
+dist-workshop8/
+dist-workshop9/
 dist_types/
 temp/
 yarn.lock

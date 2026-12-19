@@ -1,0 +1,49 @@
+<!doctype html>
+<title>Instance buffer uploads</title>
+<pre id="results">Running…</pre>
+<script type="module">
+import * as THREE from 'three'
+import { InstanceBufferWriter } from '../../src/lib-components/three/InstanceBufferWriter.ts'
+
+const renderer = new THREE.WebGLRenderer()
+renderer.setSize(16, 16)
+const gl = renderer.getContext()
+const original = gl.bufferSubData.bind(gl)
+let bytes = 0, calls = 0
+gl.bufferSubData = (target, offset, data, start = 0, length = 0) => {
+    if (target === gl.ARRAY_BUFFER) {
+        bytes += length ? length * data.BYTES_PER_ELEMENT : data.byteLength - start * data.BYTES_PER_ELEMENT
+        calls++
+    }
+    original(target, offset, data, start, length)
+}
+const scene = new THREE.Scene()
+const camera = new THREE.PerspectiveCamera()
+camera.position.z = 5
+const count = 50000
+const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), count)
+const writer = new InstanceBufferWriter(mesh)
+scene.add(mesh)
+const keys = Array.from({ length: count }, (_, i) => String(i))
+const matrix = new THREE.Matrix4()
+const red = new THREE.Color('red'), white = new THREE.Color('white')
+const results = []
+function frame(changed, expected) {
+    bytes = calls = 0
+    for (let i = 0; i < count; i++) {
+        writer.write(i, keys[i], matrix.makeTranslation(i, 0, 0), (i % 1000 === 0 && i < changed * 1000) || changed === count ? red : white, true)
+    }
+    writer.commit(count, [])
+    renderer.render(scene, camera)
+    results.push({ redSlots: changed, bytes, calls, pass: bytes === expected })
+}
+frame(0, 0)
+frame(30, 360)
+frame(30, 0)
+frame(count, 600000)
+document.querySelector('#results').textContent = JSON.stringify(results, null, 2)
+mesh.dispose()
+mesh.geometry.dispose()
+mesh.material.dispose()
+renderer.dispose()
+</script>

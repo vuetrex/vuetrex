@@ -665,7 +665,7 @@ describe('route network realization', () => {
         expect(h.controller.getResolvedNetwork('owner', 'edge')!.scale).toBeCloseTo(0.1)
         parent.scale.setScalar(0.05)
         h.scene.updateMatrixWorld(true)
-        h.controller.update({ mesh: parent } as Element3d)
+        h.controller.update({ mesh: parent } as unknown as Element3d)
         expect(h.controller.getResolvedNetwork('owner', 'edge')!.scale).toBeCloseTo(0.05)
         h.dispose()
     })

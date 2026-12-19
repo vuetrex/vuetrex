@@ -1,3 +1,4 @@
+import { canopyElements } from './workshops/workshop8/elements.config.js'
 import { cafeElements } from './workshops/workshop7/elements.config.js'
 import { workshopElements } from './workshops/workshop2/elements.config.js'
 import * as path from 'node:path'
@@ -92,7 +93,7 @@ export default defineConfig(({ mode }) => ({
         vue({
         template: {
             compilerOptions: {
-                isCustomElement: tag => workshopElements.isCustomElement(tag) || cafeElements.isCustomElement(tag)
+                isCustomElement: tag => workshopElements.isCustomElement(tag) || cafeElements.isCustomElement(tag) || canopyElements.isCustomElement(tag)
             }
         }}),
         glsl()

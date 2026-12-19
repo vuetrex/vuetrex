@@ -63,6 +63,17 @@ It recognizes built-in renderer tags without swallowing Vue components such as
 [shared element configuration](/guide/fixed-shape-extensions#shared-compiler-and-runtime-registration)
 to declare tag names once for both compilation and runtime registration.
 
+## Type-check scene elements
+
+Importing `Vuetrex` from `@exceeder/vuetrex` makes the built-in scene tags available to
+`vue-tsc` throughout the TypeScript project. Keep the Vite configuration above for rendering.
+Enable `"vueCompilerOptions": { "strictTemplates": true }` at the top level of your app's
+TypeScript configuration to catch unknown tags and misspelled props such as `:heigth`.
+
+Both `height="2"` and `:height="2"` work on `<vx-box>`. Bind objects and arrays with `:`.
+Custom tags need their own Vue `GlobalComponents` declarations for strict checking.
+The type checker cannot verify that an element is inside a Vuetrex scene.
+
 ## Render one object
 
 This first example has one component, one scene element, and no application state. Switch to **Source** to see the
