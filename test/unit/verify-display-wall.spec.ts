@@ -121,7 +121,7 @@ describe('DisplayWall', () => {
         expect(screen.userData.el).toBe(wall.element)
         expect(root.children.every(object => object.userData.el === wall.element)).toBe(true)
 
-        root.dispatchEvent({ type: 'click', originalEvent: new MouseEvent('click') })
+        wall.element.mesh!.dispatchEvent({ type: 'click', originalEvent: new MouseEvent('click') })
 
         expect(onClick).toHaveBeenCalledOnce()
         wall.onRemoved()

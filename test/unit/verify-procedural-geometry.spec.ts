@@ -250,7 +250,7 @@ describe('GeometryNode', () => {
             return metrics.get(String(index)) ?? 0xffffff
         })
         const items = Array.from({ length: 96 }, (_, i) => ({ id: String(i) }))
-        node.setStateValue('graph', geo.distribute(geo.box(), { items, keyBy: 'id' }).parameterMap({ color }))
+        node.setStateValue('graph', geo.distribute(geo.box(), { items, keyBy: 'id', position: [0, 0, 0] }).parameterMap({ color }))
         node.syncWithThree()
         await flush()
         expect(report).toHaveBeenCalledOnce()

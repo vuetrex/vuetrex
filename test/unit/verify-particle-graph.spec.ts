@@ -50,7 +50,7 @@ describe('particle graph', () => {
             item: metric,
             points: [[0, 0, index], [4, 0, index]],
         })), {
-            count: item => item.rate,
+            count: ({ item }) => item.rate,
         }).appearance({
             color: context => context.item.color,
         })

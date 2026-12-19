@@ -79,7 +79,7 @@ describe('procedural geometry graph', () => {
                 color: context => context.item.id === 'pod-a' ? 0x00ff00 : 0xff0000,
             })
         const graph = podGeometry
-            .join(geo.icosphere({ radius: 0.25 }).transform({ translate: [4, 0, 0] }), { key: 'assembly' })
+            .join(geo.icosphere({ radius: 0.25 }).transform({ translate: [4, 0, 0] }) as GeometrySource<typeof pods[number]>, { key: 'assembly' })
             .pipe(source => source.named('fluent-result'))
 
         expect(evaluateGeometry(graph).records).toHaveLength(3)

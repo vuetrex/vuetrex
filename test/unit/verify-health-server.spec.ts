@@ -63,7 +63,7 @@ describe('health fixture simulation', () => {
     })
 
     it('returns lifecycle events in the requested half-open time range', () => {
-        const events = eventsBetween(119, 166, 'traffic-spike')
+        const events: { t: number; reason: string }[] = eventsBetween(119, 166, 'traffic-spike')
 
         expect(events.some(event => event.reason === 'TrafficSpike')).toBe(true)
         expect(events.some(event => event.reason === 'CrashLoopBackOff')).toBe(true)

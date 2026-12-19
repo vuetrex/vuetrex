@@ -218,7 +218,7 @@ describe('scene diagnostics and floor feature switches', () => {
         Object.assign((stage as any).caps, { texture })
 
         stage.repaintTitles(256)
-        stage.createGroundMirror(stage.getScene())
+        stage.createGroundMirror(stage.getScene(), new THREE.Texture())
 
         expect(fillRect).not.toHaveBeenCalled()
         expect(drawText).not.toHaveBeenCalled()
