@@ -1,10 +1,10 @@
 <script setup lang="ts">
 defineOptions({ inheritAttrs: false })
-const props = withDefaults(defineProps<{ width?: number; depth?: number }>(), { width: 2, depth: 1.4 })
+const props = withDefaults(defineProps<{ id: string; width?: number; depth?: number }>(), { width: 2, depth: 1.4 })
 </script>
 
 <template>
-  <vx-stack v-bind="$attrs" :gap="0.02">
+  <vx-stack v-bind="$attrs" :id="props.id" :gap="0.02">
     <vx-box :size="props.width" :depth="props.depth" :height="0.85"
             :lines="['CAFE']" :material="{ color: '#555555' }" />
     <vx-box :size="props.width + 0.12" :depth="props.depth + 0.12" :height="0.12"

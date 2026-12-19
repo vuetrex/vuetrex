@@ -49,7 +49,7 @@ export interface VxDisplayScreenStyle {
     bloomMask?: Texture | null
 }
 
-interface DisplayWallState {
+export interface DisplayWallState {
     text: string
     shape: VxDisplayWallShape
     width: number

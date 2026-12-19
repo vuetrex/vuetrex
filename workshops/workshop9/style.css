@@ -1,0 +1,106 @@
+:root {
+  --paper: #fafaf8;
+  --ink: #192032;
+  --muted: #5d6575;
+  --line: #d9dce2;
+  --blue: #204adf;
+  color: var(--ink);
+  background: var(--paper);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+* { box-sizing: border-box }
+body { width: min(91%, 1440px); margin: auto }
+a, button { color: inherit; text-decoration: none }
+button { border: 0; background: none; padding: 0; font: inherit; cursor: pointer }
+button:hover, a:hover { color: var(--blue) }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px }
+.mono, output, pre, .source span { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace }
+.mono { font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase }
+header, .brand, .back, nav a, .controls, .options, .hint, .source, .bar { display: flex; align-items: center }
+header { height: 80px; border-bottom: 1px solid var(--line) }
+.brand { font-weight: 650; font-size: 22px; letter-spacing: -.055em; gap: 10px }
+.brand svg { color: var(--blue) }
+header .mono { margin-left: 22px; border-left: 1px solid #c8ccd3; padding: 3px 0 3px 22px; color: var(--muted) }
+.back { margin-left: auto; gap: 10px; font-size: 14px; font-weight: 500 }
+.back span, .arrow { font-size: 20px }
+main { display: grid; grid-template-columns: clamp(302px, 26vw, 376px) minmax(0, 1fr); gap: 5%; margin: clamp(32px, 5vh, 72px) 0 60px }
+h1, h2, p { margin: 0 }
+h1, h2 { font: 400 clamp(44px, 4vw, 62px)/1.08 Georgia, serif; letter-spacing: -.048em }
+p { color: var(--muted); line-height: 1.56; text-wrap: pretty }
+.index p { max-width: 32ch; margin: 14px 0 32px }
+nav { border-top: 1px solid var(--line) }
+nav a {
+  border-bottom: 1px solid var(--line); height: clamp(65px, 8.4vh, 88px);
+  gap: clamp(10px, 1.05vw, 20px); font-weight: 500; letter-spacing: -.018em;
+}
+nav svg { width: 42px; color: #5a6681; flex-shrink: 0 }
+nav .mono { color: var(--muted); margin-left: 4px }
+nav a[aria-current] { color: var(--blue); font-weight: 600; border-bottom-color: currentColor }
+nav a[aria-current] *, nav a:hover * { color: inherit }
+.arrow { margin-left: auto; margin-right: 8px }
+.plate { background: #eef0f5; height: clamp(374px, 55vh, 720px); max-height: 55vw; position: relative; isolation: isolate }
+.viewport { position: absolute; inset: 0; cursor: grab; touch-action: none; user-select: none }
+.viewport:active { cursor: grabbing }
+.viewport canvas { display: block }
+.figure, .reset, .hint, .reading { position: absolute; color: #43506a }
+.figure, .hint, .reading { pointer-events: none }
+.figure { top: 24px; left: 24px }
+.figure span { margin: 0 5px; color: #858fa2 }
+.reset { top: 15px; right: 16px; display: grid; place-items: center; width: 36px; height: 36px;
+  border: 1px solid #b8bfd0; border-radius: 50%; background: #ffffff50 }
+.reset:hover { border-color: currentColor }
+.hint, .reading { font-size: 12px; bottom: 17px }
+.hint { gap: 8px; left: 24px }
+.reading { right: 24px; background: #eef0f5cc; padding: 2px 4px }
+.controls { min-height: 68px; padding: 12px 24px; border: 1px solid var(--line); gap: 24px; font-size: 14px; font-weight: 550 }
+.controls output { color: var(--blue); min-width: 5ch; text-align: right; font-size: 14px }
+.options { margin-left: auto; gap: 4px }
+.options button { padding: 6px 18px; border-radius: 4px; background: #e9ecf3; font-weight: 500 }
+.options button[aria-pressed=true] { background: var(--blue); color: white }
+input[type=range] {
+  flex: 1; min-width: 30px; margin: 0; height: 30px; appearance: none; cursor: pointer;
+  background: linear-gradient(to right, var(--blue) var(--progress), #cbd0db var(--progress)) center/100% 3px no-repeat;
+}
+input::-webkit-slider-thumb { appearance: none; background: var(--blue); width: 16px; height: 16px; border-radius: 50% }
+input::-moz-range-thumb { background: var(--blue); width: 16px; height: 16px; border-radius: 50%; border: 0 }
+.caption { display: grid; grid-template-columns: 1fr auto; gap: 12px 16px; margin-top: 28px }
+h2 { font-size: clamp(28px, 2.5vw, 38px); letter-spacing: -.035em }
+.caption p { grid-column: 1 / -1; max-width: 78ch }
+.source { gap: 8px; font-weight: 500; color: var(--blue); font-size: 14px }
+.source:hover { text-decoration: underline }
+dialog { width: min(90vw, 860px); border: 0; padding: 0; color: var(--ink); background: var(--paper); border-radius: 6px }
+dialog::backdrop { background: #11193580 }
+.bar { justify-content: space-between; padding: 12px 24px; border-bottom: 1px solid var(--line) }
+.bar button { font-size: 26px; width: 36px }
+pre { margin: 0; padding: 24px; font-size: 13px; line-height: 1.65; max-height: 70vh; overflow: auto }
+@media (max-width: 950px) {
+  main { gap: 3%; grid-template-columns: 270px minmax(0, 1fr) }
+  nav a { gap: 9px; font-size: 15px }
+  nav svg { width: 36px }
+  .options button { padding: 6px 10px }
+  .controls { gap: 12px; padding: 10px 16px }
+  .hint:has(+ .reading) { display: none }
+}
+@media (max-width: 760px) {
+  header { height: 62px }
+  .brand { font-size: 19px; gap: 6px }
+  .brand svg { width: 25px }
+  header .mono { margin-left: 12px; padding-left: 12px; font-size: 10px }
+  .back { font-size: 12px; gap: 4px }
+  main { display: block; margin-top: 24px }
+  h1 { font-size: 38px }
+  .index p { max-width: none; margin: 8px 0 16px; font-size: 14px }
+  nav { display: grid; grid-template-columns: repeat(2, 1fr); margin-bottom: 18px }
+  nav a { height: 40px; gap: 6px; font-size: clamp(12px, 3.3vw, 15px) }
+  nav svg, .arrow { display: none }
+  nav .mono { margin-left: 0; font-size: 10px }
+  .plate { height: min(80vw, 45vh); max-height: none }
+  .figure { left: 12px; top: 15px; font-size: 10px }
+  .reset { top: 7px; right: 8px; width: 32px; height: 32px }
+  .reading, .hint { left: 12px; right: auto; bottom: 9px; font-size: 11px }
+  .controls { min-height: 54px; font-size: 13px; padding: 8px 12px }
+  .options button { padding: 6px 9px }
+  .caption { margin-top: 22px; display: flex; flex-direction: column; align-items: start }
+  .caption p { font-size: 15px }
+  .source { order: 1; padding: 4px 0 }
+}

@@ -16,7 +16,7 @@ import type { VuetrexStage } from '@/lib-components/three/stage.js'
 
 export type ParticleAnchor = 'base' | 'center' | 'origin'
 
-interface ParticleNodeState {
+export interface ParticleNodeState {
     graph?: ParticleSource
     parameters: ParticleParameterValues
     anchor: ParticleAnchor

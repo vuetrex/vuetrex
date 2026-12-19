@@ -1,3 +1,5 @@
+// Include Vue's template augmentation in the emitted entry without a runtime import.
+export type {} from './template-elements.js';
 export type {
     VuetrexProps,
     VuetrexEvents,
