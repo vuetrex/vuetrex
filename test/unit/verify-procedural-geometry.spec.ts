@@ -1,5 +1,6 @@
+import { bindSceneErrors } from '@/lib-components/diagnostics/sceneErrors.js'
 import * as THREE from 'three'
-import { nextTick } from 'vue'
+import { nextTick, reactive, ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import { GeometryNode } from '@/lib-components/geometry/GeometryNode.js'
 import { geo } from '@/lib-components/geometry/index.js'
@@ -159,6 +160,132 @@ describe('GeometryNode', () => {
         expect(color).toHaveBeenCalledTimes(1)
         expect(sphere).not.toHaveBeenCalled()
         expect(stage.invalidateContentBounds).not.toHaveBeenCalled()
+        node.onRemoved()
+    })
+
+    it('patches terminal map fields without redistributing or reading unrelated channels', async () => {
+        const { node, stage } = fixture()
+        const items = Array.from({ length: 128 }, (_, i) => reactive({
+            id: String(i), scale: 1, color: 0xffffff, visible: true,
+        }))
+        const calls = { position: 0, scale: 0, color: 0, visible: 0 }
+        const graph = geo.distribute(geo.box({ width: geo.param('width', 1) }), {
+            items, keyBy: 'id',
+            position: ({ index }) => { calls.position++; return [index * 2, 0, 0] },
+        }).parameterMap({
+            scale: ({ item }) => { calls.scale++; return item.scale },
+            color: ({ item }) => { calls.color++; return item.color },
+            visible: ({ item }) => { calls.visible++; return item.visible },
+        })
+        node.setStateValue('graph', graph)
+        node.syncWithThree()
+        await flush()
+        const mesh = node.group.children[0] as THREE.InstancedMesh
+        const color = vi.spyOn(mesh, 'setColorAt')
+        const matrix = vi.spyOn(mesh, 'setMatrixAt')
+        vi.mocked(stage.reconcileConnections!).mockClear()
+        calls.position = calls.scale = calls.color = calls.visible = 0
+        items[50].color = 0x123456
+        items[51].color = 0x654321
+        await flush()
+        expect(calls).toEqual({ position: 0, scale: 0, color: 32, visible: 0 })
+        expect(color).toHaveBeenCalledTimes(2)
+        expect(matrix).not.toHaveBeenCalled()
+        expect(stage.reconcileConnections).not.toHaveBeenCalled()
+        expect(node.recordsOf({ item: '50' })[0].color.getHex()).toBe(0x123456)
+        items[127].scale = 3
+        items[0].visible = false
+        await flush()
+        expect(calls).toEqual({ position: 0, scale: 32, color: 32, visible: 32 })
+        expect(matrix).toHaveBeenCalledTimes(2)
+        expect(node.localBounds().max.x).toBe(255.5)
+        expect(node.localBounds().min.x).toBe(1.5)
+        expect(stage.reconcileConnections).toHaveBeenCalled()
+        items[50].id = 'new'
+        await flush()
+        expect(node.instanceHitAt(50, mesh)?.id).toBe('new')
+        expect(node.geometryDiagnostics()?.updateKind).toBe('structure')
+        node.setStateValue('graph', geo.box())
+        await flush()
+        const prior = { ...calls }
+        items[12].scale = 5
+        await flush()
+        expect(calls).toEqual(prior)
+        node.onRemoved()
+    })
+
+    it('keeps a failed required field invalid across unrelated parameter updates', async () => {
+        const { node } = fixture()
+        const report = vi.fn()
+        bindSceneErrors(node, 'vx-geometry', report)
+        node.setStateValue('graph', geo.box().parameterMap({
+            color: geo.param('c'), scale: geo.param('s', 1),
+        }))
+        node.setStateValue('parameters', { c: 0xff0000 })
+        node.syncWithThree()
+        await flush()
+        expect(node.group.children).toHaveLength(1)
+        for (const parameters of [{}, { s: 2 }]) {
+            node.setStateValue('parameters', parameters)
+            await flush()
+            expect(report).toHaveBeenCalled()
+            expect(node.group.children).toHaveLength(0)
+            expect(node.recordsOf({})).toHaveLength(0)
+        }
+        node.setStateValue('parameters', { c: 0x00ff00, s: 2 })
+        await flush()
+        expect(node.recordsOf({})[0].color.getHex()).toBe(0x00ff00)
+        expect(node.measuredSize.value.x).toBe(2)
+        node.onRemoved()
+    })
+
+    it('recovers all blocks after a field fails and releases subscriptions on removal', async () => {
+        const { node } = fixture()
+        const report = vi.fn()
+        bindSceneErrors(node, 'vx-geometry', report)
+        const failed = ref(true)
+        const metrics = reactive(new Map<string, number>())
+        const color = vi.fn(({ index }: { index: number }) => {
+            if (failed.value) throw new Error('unavailable')
+            return metrics.get(String(index)) ?? 0xffffff
+        })
+        const items = Array.from({ length: 96 }, (_, i) => ({ id: String(i) }))
+        node.setStateValue('graph', geo.distribute(geo.box(), { items, keyBy: 'id' }).parameterMap({ color }))
+        node.syncWithThree()
+        await flush()
+        expect(report).toHaveBeenCalledOnce()
+        failed.value = false
+        await flush()
+        expect(node.recordsOf({})).toHaveLength(96)
+        color.mockClear()
+        metrics.set('94', 0x123456)
+        await flush()
+        expect(color).toHaveBeenCalledTimes(32)
+        expect(node.recordsOf({ item: '94' })[0].color.getHex()).toBe(0x123456)
+        node.onRemoved()
+        color.mockClear()
+        metrics.set('94', 0xff0000)
+        await flush()
+        expect(color).not.toHaveBeenCalled()
+    })
+
+    it('tracks individual names when a parameter bag is replaced', async () => {
+        const { node } = fixture()
+        const scale = vi.fn(() => 1)
+        const position = vi.fn(() => [0, 0, 0] as const)
+        const graph = geo.distribute(geo.box({ width: geo.param('width', 1) }), {
+            items: [{ id: 'pod' }], position,
+        }).parameterMap({ scale, color: geo.param('color', 0xffffff) })
+        node.setStateValue('graph', graph)
+        node.setStateValue('parameters', { width: 1, color: 0xff0000 })
+        node.syncWithThree()
+        await flush()
+        node.setStateValue('parameters', { width: 1, color: 0x00ff00 })
+        await flush()
+        expect(position).toHaveBeenCalledTimes(1)
+        expect(scale).toHaveBeenCalledTimes(1)
+        expect(node.recordsOf({ item: 'pod' })[0].color.getHex()).toBe(0x00ff00)
+        expect(node.prototypeCount).toBe(1)
         node.onRemoved()
     })
 

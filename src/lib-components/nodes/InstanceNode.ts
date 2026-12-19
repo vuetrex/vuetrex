@@ -1,3 +1,5 @@
+import { ChannelQueue, channelValue } from '../ChannelQueue.js'
+import { instanceBlocks } from './InstanceChannels.js'
 import { InstanceBufferWriter } from '../three/InstanceBufferWriter.js'
 import { watchSceneEffect } from '../diagnostics/sceneErrors.js'
 import type { Base } from '@/lib-components/nodes/Base.js'
@@ -47,18 +49,6 @@ interface InstanceState<T> {
     anchor: InstanceAnchor
 }
 
-interface EncodedInstance<T> {
-    id: string
-    item: T
-    sourceIndex: number
-    slot: number
-    matrix: THREE.Matrix4
-    color: THREE.Color
-    visible: boolean
-    effects?: Readonly<VxNodeEffects>
-}
-
-
 function nextCapacity(required: number): number {
     let capacity = 1
     while (capacity < required) capacity *= 2
@@ -90,7 +80,18 @@ export class InstanceNode<T = unknown> extends Node {
     private geometry?: THREE.BufferGeometry
     private geometrySource?: InstanceGeometry
     private ownsGeometry = false
+    private retiredGeometry?: THREE.BufferGeometry
     private bloomMask?: THREE.DataTexture
+
+    private readonly channels = new ChannelQueue()
+    private readonly blocks = computed(() => instanceBlocks(this.state.items ?? [], this.state.encoding))
+    private readonly topology = channelValue(() => ({
+        blocks: this.blocks.value,
+        ids: (this.state.items ?? []).map((item, i) => this.semanticId(item, i)),
+        geometry: this.state.geometry,
+    }))
+    private bloomCount = 0
+    private bloomDirty = false
 
     private readonly slotById = new Map<string, number>()
     private readonly hitBySlot: Array<InstanceHit<T> | undefined> = []
@@ -170,15 +171,41 @@ export class InstanceNode<T = unknown> extends Node {
             const binding = resolveMaterialBinding(this.stage.materialStyles?.value, this.state.material)
             this.materialController.update(binding.layers)
         })
+        let current: typeof this.topology.value | undefined
+        let count = 0
+        let slots: number[] = []
+        const pending: Array<(slots: readonly number[]) => void> = []
         this.stopHandle = watchSceneEffect(this, () => {
-            const records = this.encodeItems()
-            const geometry = this.resolveGeometry()
-            const highestSlot = records.reduce((highest, record) => Math.max(highest, record.slot), -1)
-            this.ensureMesh(geometry, nextCapacity(highestSlot + 1))
+            const topology = this.topology.value
+            const rebuild = current !== topology
+            if (rebuild) {
+                this.channels.clear()
+                this.installChannels(topology.blocks, topology.ids, pending)
+            }
 
-            for (const r of records) this.writer!.write(r.slot, r.id, r.matrix, r.color, r.visible)
-            const spatial = this.writer!.commit(highestSlot + 1, this.freeSlots)
-            this.writeBloomMask(records)
+            // No live slots, buffers or resources change until every dirty field succeeds.
+            try {
+                this.channels.flush()
+                if (rebuild) {
+                    const geometry = this.resolveGeometry()
+                    slots = this.reconcileSlots(topology.ids)
+                    count = slots.reduce((max, slot) => Math.max(max, slot + 1), 0)
+                    this.ensureMesh(geometry, nextCapacity(count))
+                    this.prepareBloomMask()
+                    current = topology
+                }
+                for (const apply of pending) apply(slots)
+            } finally {
+                pending.length = 0
+            }
+            const spatial = this.writer!.commit(count, rebuild ? this.freeSlots : [])
+            if (this.bloomDirty && this.bloomMask) {
+                this.bloomMask.needsUpdate = true
+                this.mesh!.userData.vxInstanceBloomMask = {
+                    texture: this.bloomMask, size: this.capacity, any: this.bloomCount > 0,
+                }
+                this.bloomDirty = false
+            }
 
             const parent = this.nearestAncestorObject()
             const position = this.element.getPosition()
@@ -198,6 +225,7 @@ export class InstanceNode<T = unknown> extends Node {
     onRemoved(): void {
         if (this.removed) return
         this.removed = true
+        this.channels.clear()
         this.materialStopHandle?.()
         if (this.stopHandle) {
             this.stopHandle()
@@ -220,15 +248,13 @@ export class InstanceNode<T = unknown> extends Node {
         return value === undefined || value === null || value === '' ? String(index) : String(value)
     }
 
-    private defaultMatrix(index: number): THREE.Matrix4 {
-        return new THREE.Matrix4().makeTranslation(0, index + 0.5, 0)
-    }
-
-    private encodeItems(): EncodedInstance<T>[] {
+    private reconcileSlots(ids: string[]): number[] {
         const items = this.state.items ?? []
-        const encoding = this.state.encoding
-        const ids = items.map((item, index) => this.semanticId(item, index))
-        const activeIds = new Set(ids)
+        const activeIds = new Set<string>()
+        for (const id of ids) {
+            if (activeIds.has(id)) throw new Error(`vx-instances requires unique keys; duplicate key: ${id}`)
+            activeIds.add(id)
+        }
 
         for (const [id, slot] of [...this.slotById]) {
             if (!activeIds.has(id)) {
@@ -239,50 +265,73 @@ export class InstanceNode<T = unknown> extends Node {
         }
         this.freeSlots.sort((a, b) => a - b)
 
-        const seen = new Set<string>()
-        return items.map((item, sourceIndex) => {
-            const id = ids[sourceIndex]
-            if (seen.has(id)) throw new Error(`vx-instances requires unique keys; duplicate key: ${id}`)
-            seen.add(id)
-
+        return ids.map((id, index) => {
             let slot = this.slotById.get(id)
             if (slot === undefined) {
                 slot = this.freeSlots.shift() ?? this.nextSlot++
                 this.slotById.set(id, slot)
             }
 
-            const hit = { id, item, instanceIndex: slot }
-            this.hitBySlot[slot] = hit
-            return {
-                id,
-                item,
-                sourceIndex,
-                slot,
-                matrix: encoding?.transform(item, sourceIndex) ?? this.defaultMatrix(sourceIndex),
-                color: new THREE.Color(encoding?.color(item, sourceIndex) ?? 0xffffff),
-                visible: encoding?.visible?.(item, sourceIndex) ?? true,
-                effects: encoding?.effects ? resolveNodeEffects(encoding.effects(item, sourceIndex)) : undefined,
-            }
+            this.hitBySlot[slot] = { id, item: items[index], instanceIndex: slot }
+            return slot
         })
+    }
+
+    private installChannels(
+        blocks: ReturnType<typeof instanceBlocks<T>>, ids: string[],
+        pending: Array<(slots: readonly number[]) => void>,
+    ): void {
+        const encoding = this.state.encoding
+        for (const { offset, rows, matrices, visible } of blocks) {
+            this.channels.add(() => {
+                const transforms = matrices.value
+                const visibility = visible.value
+                pending.push(slots => {
+                    for (let i = 0; i < rows.length; i++) {
+                        const index = offset + i
+                        this.writer!.writeTransform(slots[index], ids[index], transforms[i], visibility[i])
+                    }
+                })
+            })
+            this.channels.add(() => {
+                const colors = rows.map((item, i) => new THREE.Color(encoding?.color(item, offset + i) ?? 0xffffff))
+                pending.push(slots => {
+                    for (let i = 0; i < rows.length; i++) this.writer!.writeColor(slots[offset + i], colors[i])
+                })
+            })
+            if (!encoding?.effects) continue
+            const effects = channelValue(() => rows.map((item, i) => resolveNodeEffects(encoding.effects!(item, offset + i))))
+            this.channels.add(() => {
+                const inherited = this.resolvedNodeEffects()
+                const visibility = visible.value
+                const gains = effects.value.map((value, i) => {
+                    const bloom = value?.bloom ?? inherited.bloom
+                    const gain = value?.bloomGain ?? inherited.bloomGain
+                    return visibility[i] && bloom === 'include' ? Math.fround(gain) : 0
+                })
+                pending.push(slots => {
+                    for (let i = 0; i < rows.length; i++) this.setBloom(slots[offset + i], gains[i])
+                })
+            })
+        }
     }
 
     private resolveGeometry(): THREE.BufferGeometry {
         const source = this.state.geometry
         if (this.geometry && source === this.geometrySource) return this.geometry
 
-        if (this.ownsGeometry) this.geometry?.dispose()
-        this.geometrySource = source
-        if (typeof source === 'function') {
-            this.geometry = markRaw(source())
-            this.ownsGeometry = true
-        } else if (source) {
-            this.geometry = source
-            this.ownsGeometry = false
-        } else {
-            this.geometry = markRaw(new THREEx.RoundedBoxGeometry(1, 1, 1, 4, 0.08))
-            this.ownsGeometry = true
+        const geometry = typeof source === 'function' ? markRaw(source())
+            : source ?? markRaw(new THREEx.RoundedBoxGeometry(1, 1, 1, 4, 0.08))
+        geometry.computeBoundingBox()
+        // Layout can resolve a candidate before the encoding pass has succeeded.
+        if (this.ownsGeometry && this.geometry && this.geometry !== geometry) {
+            if (this.geometry === this.mesh?.geometry) this.retiredGeometry = this.geometry
+            else this.geometry.dispose()
         }
-        this.geometry.computeBoundingBox()
+        if (this.retiredGeometry === geometry) this.retiredGeometry = undefined
+        this.geometrySource = source
+        this.geometry = geometry
+        this.ownsGeometry = !source || typeof source === 'function'
         return this.geometry
     }
 
@@ -299,40 +348,28 @@ export class InstanceNode<T = unknown> extends Node {
         this.subscribeEvents()
     }
 
-    private writeBloomMask(records: EncodedInstance<T>[]): void {
+    private prepareBloomMask(): void {
         if (!this.state.encoding?.effects) {
             this.bloomMask?.dispose()
             this.bloomMask = undefined
             delete this.mesh!.userData.vxInstanceBloomMask
             return
         }
-        const inherited = this.resolvedNodeEffects()
-        let changed = false
         if (!this.bloomMask) {
-            const data = new Float32Array(this.capacity)
-            changed = true
-            this.bloomMask = new THREE.DataTexture(data, this.capacity, 1, THREE.RedFormat, THREE.FloatType)
+            this.bloomCount = 0
+            this.bloomDirty = true
+            this.bloomMask = new THREE.DataTexture(new Float32Array(this.capacity), this.capacity, 1, THREE.RedFormat, THREE.FloatType)
             this.bloomMask.minFilter = this.bloomMask.magFilter = THREE.NearestFilter
         }
-        const data = this.bloomMask.image.data as Float32Array
-        let any = false
-        for (const record of records) {
-            const bloom = record.effects?.bloom ?? inherited.bloom
-            const gain = record.effects?.bloomGain ?? inherited.bloomGain
-            const value = record.visible && bloom === 'include' ? Math.fround(gain) : 0
-            any ||= value > 0
-            if (data[record.slot] === value) continue
-            data[record.slot] = value
-            changed = true
-        }
-        for (const slot of this.freeSlots) {
-            if (slot >= data.length || data[slot] === 0) continue
-            data[slot] = 0
-            changed = true
-        }
-        if (!changed) return
-        this.bloomMask.needsUpdate = true
-        this.mesh!.userData.vxInstanceBloomMask = { texture: this.bloomMask, size: this.capacity, any }
+        for (const slot of this.freeSlots) if (slot < this.capacity) this.setBloom(slot, 0)
+    }
+
+    private setBloom(slot: number, value: number): void {
+        const data = this.bloomMask!.image.data as Float32Array
+        if (data[slot] === value) return
+        this.bloomCount += Number(value > 0) - Number(data[slot] > 0)
+        data[slot] = value
+        this.bloomDirty = true
     }
 
     private readonly encodedBounds = computed(() => {
@@ -340,12 +377,12 @@ export class InstanceNode<T = unknown> extends Node {
         const localBounds = geometry.boundingBox ?? new THREE.Box3()
         const result = new THREE.Box3()
         const transformed = new THREE.Box3()
-        const encoding = this.state.encoding
-        const items = this.state.items ?? []
-        for (let i = 0; i < items.length; i++) {
-            if (encoding?.visible?.(items[i], i) === false) continue
-            const matrix = encoding?.transform(items[i], i) ?? this.defaultMatrix(i)
-            result.union(transformed.copy(localBounds).applyMatrix4(matrix))
+        for (const block of this.blocks.value) {
+            const visible = block.visible.value
+            const matrices = block.matrices.value
+            for (let i = 0; i < matrices.length; i++) {
+                if (visible[i]) result.union(transformed.copy(localBounds).applyMatrix4(matrices[i]))
+            }
         }
         return result
     })
@@ -363,6 +400,8 @@ export class InstanceNode<T = unknown> extends Node {
         }
         this.mesh.removeFromParent()
         this.mesh.dispose()
+        this.retiredGeometry?.dispose()
+        this.retiredGeometry = undefined
         this.bloomMask?.dispose()
         this.bloomMask = undefined
         this.writer = undefined

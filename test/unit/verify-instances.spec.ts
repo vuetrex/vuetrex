@@ -1,5 +1,6 @@
+import { bindSceneErrors } from '@/lib-components/diagnostics/sceneErrors.js'
 import * as THREE from 'three'
-import { nextTick } from 'vue'
+import { nextTick, reactive, ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import { GroupNode } from '@/lib-components/nodes/GroupNode.js'
 import {
@@ -81,6 +82,158 @@ describe('InstanceNode', () => {
         expect(box).toHaveBeenCalledTimes(1)
         expect(sphere).toHaveBeenCalledTimes(1)
         node.onRemoved()
+    })
+
+    it.each(['matrix', 'elements'])('tracks in-place edits to reactive %s', async target => {
+        const { node } = fixture()
+        const raw = { id: 'a', matrix: new THREE.Matrix4() }
+        const item = target === 'matrix' ? reactive(raw) : raw
+        if (target === 'elements') raw.matrix.elements = reactive(raw.matrix.elements)
+        node.setStateValue('items', [item])
+        node.setStateValue('encoding', {
+            transform: row => row.matrix,
+            color: () => 0xffffff,
+        } satisfies InstanceEncoding<typeof raw>)
+        node.syncWithThree()
+        await nextTick()
+        const mesh = node.element.mesh as THREE.InstancedMesh
+        const writes = vi.spyOn(mesh, 'setMatrixAt')
+        const colors = vi.spyOn(mesh, 'setColorAt')
+        item.matrix.setPosition(4, 0, 0)
+        await nextTick()
+        expect(mesh.instanceMatrix.array[12]).toBe(4)
+        expect(writes).toHaveBeenCalledOnce()
+        expect(colors).not.toHaveBeenCalled()
+        node.onRemoved()
+    })
+
+    it('preserves buffers, picking and attachment until all channels succeed', async () => {
+        const { node, parent } = fixture()
+        const report = vi.fn()
+        bindSceneErrors(node, 'vx-instances', report)
+        const item = reactive({ id: 'a', x: 1, color: 0xffffff })
+        const bad = ref('')
+        node.setStateValue('items', [item])
+        node.setStateValue('encoding', { ...encoding, color(row: Item) {
+            if (bad.value === row.id) throw new Error('invalid metric')
+            return row.color
+        } })
+        node.syncWithThree()
+        await nextTick()
+        const mesh = node.element.mesh as THREE.InstancedMesh
+        const dispose = vi.spyOn(mesh, 'dispose')
+        const version = mesh.instanceMatrix.version
+        const before = mesh.instanceMatrix.array.slice()
+        item.x = 4
+        bad.value = 'a'
+        await nextTick()
+        const unchanged = mesh.instanceMatrix.array.slice()
+        expect(mesh.instanceMatrix.version).toBe(version)
+        bad.value = 'b'
+        node.setStateValue('items', [item, { ...item, id: 'b' }])
+        await nextTick()
+        expect(report).toHaveBeenCalled()
+        expect(parent.group.children[0]).toBe(mesh)
+        expect(dispose).not.toHaveBeenCalled()
+        expect(node.instanceHitAt(1)).toBeUndefined()
+        expect(unchanged).toEqual(before)
+        bad.value = ''
+        await nextTick()
+        expect(dispose).toHaveBeenCalledOnce()
+        expect(node.instanceHitAt(1)?.id).toBe('b')
+        expect((node.element.mesh as THREE.InstancedMesh).instanceMatrix.array[12]).toBe(4)
+        node.onRemoved()
+    })
+
+    it('limits sparse metric work and isolates channels', async () => {
+        const { node } = fixture()
+        const n = 50000
+        const items = Array.from({ length: n }, (_, i) => reactive({ id: String(i), x: i, color: 0xffffff }))
+        let transforms = 0, colors = 0, keys = 0, visibility = 0, effects = 0
+        node.setStateValue('items', items)
+        node.setStateValue('keyBy', (item: Item) => { keys++; return item.id })
+        node.setStateValue('encoding', {
+            transform(item) { transforms++; return encoding.transform(item, 0) },
+            color(item) { colors++; return item.color },
+            visible() { visibility++; return true },
+            effects() { effects++; return {} },
+        } satisfies InstanceEncoding<Item>)
+        node.syncWithThree()
+        await nextTick()
+        const mesh = node.element.mesh as THREE.InstancedMesh
+        const writes = vi.spyOn(mesh, 'setColorAt')
+        transforms = colors = keys = visibility = effects = 0
+        for (let i = 0; i < 30; i++) items[i * 1000].color = 0xff0000
+        await nextTick()
+        expect(writes).toHaveBeenCalledTimes(30)
+        expect({ transforms, keys, visibility, effects }).toEqual({ transforms: 0, keys: 0, visibility: 0, effects: 0 })
+        expect(colors).toBeLessThanOrEqual(30 * 32)
+        expect(colors).toBeGreaterThanOrEqual(30)
+        node.onRemoved()
+    })
+
+    it('limits keyed selection to two blocks even when the selected rows are far apart', async () => {
+        const { node } = fixture()
+        const selected = reactive(new Set(['313']))
+        const items = Array.from({ length: 625 }, (_, i) => ({ id: String(i), x: i, color: 0xffffff }))
+        const color = vi.fn((item: Item) => selected.has(item.id) ? 0xff591f : item.color)
+        node.setStateValue('items', items)
+        node.setStateValue('encoding', { ...encoding, color })
+        node.syncWithThree()
+        await nextTick()
+        color.mockClear()
+        selected.delete('313')
+        selected.add('25')
+        await nextTick()
+        expect(color).toHaveBeenCalledTimes(64)
+        node.onRemoved()
+    })
+
+    it('tracks shared selection, local transforms and dynamic dependencies independently', async () => {
+        const { node } = fixture()
+        const selected = ref('0')
+        const items = reactive(Array.from({ length: 96 }, (_, i) => ({ id: String(i), x: i, color: 0x112233 })))
+        const transform = vi.fn(encoding.transform)
+        const color = vi.fn((item: Item) => selected.value === item.id ? 0xff0000 : item.color)
+        node.setStateValue('items', items)
+        node.setStateValue('encoding', { transform, color })
+        node.syncWithThree()
+        await nextTick()
+        const mesh = node.element.mesh as THREE.InstancedMesh
+        const writes = vi.spyOn(mesh, 'setColorAt')
+        transform.mockClear()
+        color.mockClear()
+        items[0].color = 0x00ff00
+        await nextTick()
+        expect(color).not.toHaveBeenCalled()
+        selected.value = '95'
+        await nextTick()
+        expect(transform).not.toHaveBeenCalled()
+        expect(writes).toHaveBeenCalledTimes(2)
+        const actual = new THREE.Color()
+        mesh.getColorAt(0, actual)
+        expect(actual.getHex()).toBe(0x00ff00)
+        color.mockClear()
+        items[2].x = 211
+        items[3].x = 210
+        await nextTick()
+        expect(transform).toHaveBeenCalledTimes(32)
+        expect(color).not.toHaveBeenCalled()
+        expect(node.measuredSize.value.x).toBe(212)
+        items.reverse()
+        await nextTick()
+        expect(node.instanceHitAt(2)?.item).toBe(items[93])
+        color.mockClear()
+        items[93].color = 0xabcdef
+        await nextTick()
+        expect(color).toHaveBeenCalledTimes(32)
+        mesh.getColorAt(2, actual)
+        expect(actual.getHex()).toBe(0xabcdef)
+        node.onRemoved()
+        color.mockClear()
+        selected.value = '4'
+        await nextTick()
+        expect(color).not.toHaveBeenCalled()
     })
 
     it('is registered as the vx-instances built-in', () => {

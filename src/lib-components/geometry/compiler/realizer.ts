@@ -99,6 +99,23 @@ export class GeometryRealizer {
         return spatial
     }
 
+    /** Attribute-only changes from a terminal map with an unchanged input set. */
+    patch(records: Iterable<GeometryRecord>): void {
+        const touched = new Set<MeshBatch>()
+        for (const record of records) {
+            const key = `${record.prototype.signature}\u0000${record.materialKey}`
+            if (record.prototype.topology === 'line') {
+                this.writeLine(`${key}\u0000${record.key}`, record)
+                continue
+            }
+            const batch = this.batches.get(key)!
+            const slot = batch.slotByKey.get(record.key)!
+            batch.writer.write(slot, record.key, record.matrix, record.color, record.visible)
+            touched.add(batch)
+        }
+        for (const batch of touched) batch.writer.commit(batch.mesh.count, [])
+    }
+
     updateIdentity(element: Element3d, id: string, disabled: boolean): void {
         this.group.name = `el-${id}`
         this.group.userData.el = element

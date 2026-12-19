@@ -1,9 +1,11 @@
+import { ChannelQueue } from '../ChannelQueue.js'
+import { MappedGeometry } from './MappedGeometry.js'
 import { watchSceneEffect } from '../diagnostics/sceneErrors.js'
 import type { Base } from '@/lib-components/nodes/Base.js'
 import { MaterialController } from '../styling/MaterialController.js'
 import { resolveMaterialBinding, type VxMaterialBinding } from '../styling/stylesheets.js'
 import * as THREE from 'three'
-import { markRaw, shallowReactive, shallowRef, watchEffect, type WatchStopHandle } from 'vue'
+import { markRaw, shallowReactive, shallowRef, computed, type ComputedRef, type WatchStopHandle } from 'vue'
 import { GeometryEvaluator } from '@/lib-components/geometry/compiler/evaluator.js'
 import { geometrySetBounds } from '@/lib-components/geometry/compiler/bounds.js'
 import {
@@ -58,6 +60,8 @@ export class GeometryNode extends Node {
     private removed = false
 
     private readonly prototypes: GeometryPrototypeRegistry
+    private readonly compilation = new ChannelQueue()
+    private mapping?: MappedGeometry
     private readonly realizer: GeometryRealizer
     private readonly compiledBounds = shallowRef(new THREE.Box3())
     private readonly compiledSet = shallowRef<GeometrySet>({ records: [] })
@@ -168,32 +172,68 @@ export class GeometryNode extends Node {
     syncWithThree(): void {
         if (this.compileStopHandle || this.removed) return
 
-        // Keep the previous evaluation off the reactive dependency list of this writer.
+        // Templates often replace the parameter bag on each render. Track only
+        // the names actually read by a branch of the immutable graph.
+        const parameters = computed(() => {
+            const graph = this.state.graph
+            if (graph?.kind !== 'parameter-map') return this.state.parameters
+            const fields = new Map<string, ComputedRef<unknown>>()
+            return new Proxy<GeometryParameterValues>({}, {
+                get: (_, name: string) => {
+                    let field = fields.get(name)
+                    if (!field) {
+                        field = computed(() => this.state.parameters[name])
+                        fields.set(name, field)
+                    }
+                    return field.value
+                },
+            })
+        })
+        let input: GeometrySet = { records: [] }
+        this.compilation.add(() => {
+            const graph = this.state.graph
+            this.prototypes.beginCompilation()
+            this.mapping?.dispose()
+            this.mapping = undefined
+            const evaluator = new GeometryEvaluator(this.prototypes, parameters.value)
+            if (graph?.kind === 'parameter-map') {
+                input = evaluator.mappingInput(graph)
+                this.mapping = new MappedGeometry(graph, input, parameters.value)
+            } else {
+                input = graph ? evaluator.evaluate(graph) : { records: [] }
+            }
+            // A semantic ID change must refresh picking and connector selectors.
+            for (const record of input.records) itemId(record.context.item)
+        })
         let previous: Evaluation | undefined
         this.compileStopHandle = watchSceneEffect(this, () => {
             if (this.parent.value === null) return
-            const graph = this.state.graph
-            const parameters = this.state.parameters
             const start = currentTime()
             const priorCreations = this.prototypes.sharedCreationCount
-            this.prototypes.beginCompilation()
             try {
-                const set = graph
-                    ? new GeometryEvaluator(this.prototypes, parameters).evaluate(graph)
-                    : { records: [] }
-                const batchChanged = this.realizer.realize(set)
-                // CPU layout and connectors retain precision below a Float32 instance buffer step.
-                const changes = compareEvaluation(previous, set)
-                const spatial = batchChanged || changes.spatial
-                previous = changes.current
+                const rebuild = this.compilation.flush()
+                const patch = this.mapping?.flush()
+                const set = patch?.set ?? input
+                if (!rebuild && patch && previous) {
+                    this.realizer.patch(patch.changed.values())
+                    this.updateKind = !set.records.length ? 'empty' : patch.changed.size ? 'attributes' : 'unchanged'
+                    if (patch.spatial) {
+                        this.compiledBounds.value = geometrySetBounds(set)
+                        this.realizationRevision.value++
+                    }
+                } else {
+                    const batchChanged = this.realizer.realize(set)
+                    const changes = compareEvaluation(previous, set)
+                    const spatial = batchChanged || changes.spatial
+                    previous = changes.current
+                    this.updateKind = changes.kind
+                    if (spatial) this.compiledBounds.value = geometrySetBounds(set)
+                    if (spatial || changes.structure) this.realizationRevision.value++
+                }
                 this.compiledSet.value = markRaw(set)
-                if (spatial) this.compiledBounds.value = geometrySetBounds(set)
-                this.updateKind = changes.kind
                 this.topologyBuildCount += this.prototypes.sharedCreationCount - priorCreations
                 this.evaluationCount++
                 this.evaluationMs = currentTime() - start
-                // Group and item selectors can change connector endpoints without moving a slot.
-                if (spatial || changes.structure) this.realizationRevision.value++
             } catch (error) {
                 previous = undefined
                 this.realizer.realize({ records: [] })
@@ -246,6 +286,9 @@ export class GeometryNode extends Node {
             this.subscribed = false
         }
         this.stage.connectors.remove(this.element)
+        this.compilation.clear()
+        this.mapping?.dispose()
+        this.mapping = undefined
         this.realizer.dispose()
         this.prototypes.dispose()
         this.compiledSet.value = { records: [] }

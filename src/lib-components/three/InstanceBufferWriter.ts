@@ -50,10 +50,18 @@ export class InstanceBufferWriter {
     }
 
     write(slot: number, key: string, matrix: THREE.Matrix4, color: THREE.Color, visible: boolean): void {
+        this.writeTransform(slot, key, matrix, visible)
+        this.writeColor(slot, color)
+    }
+
+    writeTransform(slot: number, key: string, matrix: THREE.Matrix4, visible: boolean): void {
         if (this.keys[slot] !== key || this.visible[slot] !== +visible) this.spatial = true
         this.keys[slot] = key
         this.visible[slot] = +visible
         this.writeMatrix(slot, visible ? matrix : hidden)
+    }
+
+    writeColor(slot: number, color: THREE.Color): void {
         const array = this.mesh.instanceColor!.array
         const index = slot * 3
         if (array[index] !== Math.fround(color.r) || array[index + 1] !== Math.fround(color.g)
