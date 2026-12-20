@@ -47,6 +47,22 @@ const mockStage = {
     },
 } as unknown as VuetrexStage
 
+it('keeps the requested box dimensions even when bevels are disabled', () => {
+    const box = new Box(mockStage)
+    box.setStateValue('depth', 4)
+    for (const bevel of [0, 0.14, undefined]) {
+        box.setStateValue('bevel', bevel)
+        const geometry = box.modelGen()(2, 3).geometry
+        geometry.computeBoundingBox()
+        expect(geometry.boundingBox!.getSize(new THREE.Vector3()).toArray()).toEqual([3, 2, 4])
+        if (bevel === 0) expect(geometry.type).toBe('BoxGeometry')
+        else expect(geometry).toMatchObject({ parameters: { radius: bevel ?? 0.02 } })
+        geometry.dispose()
+    }
+    for (const value of [-1, Infinity, '', false]) expect(() => box.setStateValue('bevel', value)).toThrow('bevel')
+    box.material.dispose()
+})
+
 // ── Geometry helpers ───────────────────────────────────────────────────────────
 
 /** Average position of all vertices — more stable than bounding-box centre
@@ -354,6 +370,23 @@ describe('Box.modelGen geometry', () => {
 // ── 5. Cylinder.modelGen — geometry centroid ─────────────────────────────────
 
 describe('Cylinder.modelGen geometry', () => {
+    it('uses radial side normals for continuous highlights on smooth materials', () => {
+        const cylinder = new Cylinder(mockStage)
+        const geometry = cylinder.modelGen()(2, 1).geometry
+        const positions = geometry.getAttribute('position'), normals = geometry.getAttribute('normal')
+        let sides = 0, error = 0
+        for (let i = 0; i < normals.count; i++) {
+            if (Math.abs(normals.getY(i)) > 1e-5) continue
+            sides++
+            const radial = new THREE.Vector3(positions.getX(i), 0, positions.getZ(i)).normalize()
+            error = Math.max(error, radial.distanceTo(new THREE.Vector3().fromBufferAttribute(normals, i)))
+        }
+        expect(sides).toBeGreaterThan(0)
+        expect(error).toBeLessThan(0.001)
+        geometry.dispose()
+        cylinder.material.dispose()
+    })
+
 
     it.each([0.12, 0.33, 0.9])('uses the declared height %s', height => {
         const cyl = new Cylinder(mockStage)

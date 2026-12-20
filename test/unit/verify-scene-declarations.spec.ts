@@ -135,6 +135,29 @@ describe('scene declarations', () => {
         expect(stage.applyFloorStyle).toHaveBeenLastCalledWith(expect.objectContaining({ fadeStart: undefined, fadeEnd: undefined }))
         parent.removeChild(floor)
     })
+    it('replaces owned light cards only on preset changes', async () => {
+        const { scene, stage, parent } = fixture()
+        const node = new EnvironmentDeclaration(stage)
+        parent.appendChild(node); node.syncWithThree()
+        await nextTick()
+        const dispose = vi.spyOn(scene.environment!, 'dispose')
+        node.setStateValue('preset', 'softbox')
+        await nextTick()
+        expect(dispose).toHaveBeenCalledOnce()
+        const softbox = scene.environment!
+        const release = vi.spyOn(softbox, 'dispose')
+        node.setStateValue('rotation', -0.7)
+        node.setStateValue('intensity', 0.4)
+        await nextTick()
+        expect(scene.environment).toBe(softbox)
+        expect(release).not.toHaveBeenCalled()
+        node.setStateValue('preset', undefined)
+        await nextTick()
+        expect(scene.environment).not.toBe(softbox)
+        parent.removeChild(node); node.onRemoved()
+        expect(release).toHaveBeenCalledOnce()
+    })
+
     it('preserves one generated environment across updates, borrows textures, and restores baseline exactly once', async () => {
         const { scene, stage, parent } = fixture()
         const baseline = new THREE.Texture(), borrowed = new THREE.Texture()
@@ -211,6 +234,21 @@ describe('scene declarations', () => {
         expect(captions).toHaveLength(1)
         expect(mesh.userData.caption.text).toBe('caption')
     })
+    it('repaints reflection strength on the same mirror until reflection switches off', () => {
+        const stage = Object.create(VuetrexStage.prototype) as VuetrexStage
+        const mirror = { removeFromParent: vi.fn(), geometry: new THREE.PlaneGeometry(), dispose: vi.fn() }
+        const updateFn = vi.fn()
+        Object.assign(stage, { settings: { floorMirror: true }, scene: new THREE.Scene(), groundMirror: mirror,
+            caps: { updateFn }, createFloor: vi.fn() })
+        stage.applyFloorStyle({ reflection: 0.75 })
+        stage.applyFloorStyle({ grid: false })
+        expect(updateFn).toHaveBeenCalledTimes(2)
+        expect(mirror.dispose).not.toHaveBeenCalled()
+        stage.applyFloorStyle({ reflection: 0 })
+        expect(mirror.dispose).toHaveBeenCalledOnce()
+        expect(stage.createFloor).toHaveBeenCalledOnce()
+    })
+
     it('disposes replaced floor resources once and skips identical settings', () => {
         const stage = Object.create(VuetrexStage.prototype) as VuetrexStage
         const geometry = new THREE.PlaneGeometry(), material = new THREE.MeshStandardMaterial(), texture = new THREE.Texture()

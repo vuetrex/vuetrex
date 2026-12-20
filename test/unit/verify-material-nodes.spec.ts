@@ -1,5 +1,6 @@
 import { mergeStyleSheets } from '@/lib-components/styling/stylesheets.js'
 import * as THREE from 'three'
+import { Text } from 'troika-three-text'
 import gsap from 'gsap'
 import { computed, nextTick, reactive, shallowRef } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
@@ -45,6 +46,27 @@ function setup(Kind: typeof Box | typeof Panel | typeof CustomBrick) {
     const surface = () => (node instanceof MeshNode ? node.element.mesh : node.element.mesh!.children[0]) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
     return { node, surface, createMaterial, stage }
 }
+
+it('reattaches labels and releases replaced geometry when only the bevel changes', async () => {
+    const sync = vi.spyOn(Text.prototype, 'sync').mockImplementation(() => {})
+    const { node, surface } = setup(Box)
+    try {
+        node.setStateValue('lines', ['sample'])
+        node.syncWithThree()
+        await nextTick()
+        const before = surface()
+        expect(before.children).toHaveLength(1)
+        const dispose = vi.spyOn(before.geometry, 'dispose')
+        node.setStateValue('bevel', 0.09)
+        await nextTick()
+        expect(dispose).toHaveBeenCalledOnce()
+        expect(surface().geometry).toMatchObject({ parameters: { radius: 0.09 } })
+        expect(surface().children[0]?.userData.vxBloomRole).toBe('annotation')
+    } finally {
+        node.onRemoved()
+        sync.mockRestore()
+    }
+})
 
 for (const Kind of [Box, Panel, CustomBrick]) describe(`${Kind.name} shared material binding`, () => {
     it('reacts to field deletion, hover edits, and undefined bindings without rebuilding geometry', async () => {

@@ -18,6 +18,7 @@ export type {
     VxSpacerProps,
     VxPanelProps,
     VxMeshProps,
+    VxBoxProps,
     VxWedgeProps,
     VxInstanceProps,
     VxGeometryProps,
@@ -262,11 +263,12 @@ export type { VuetrexStage } from '@/lib-components/three/stage.js';
 export { VxStylesheet, VxStyleSheet, defineVxStyleSheet, mergeComposerStyleSheets } from './styling/stylesheets.js';
 export type { VxMaterialBinding, VxMaterialStyle, VxStyleSheetDefinition, VxStyleScheme, VxColorScheme } from './styling/stylesheets.js';
 export { finishes } from './styling/finishes.js';
+export { studioLook, type VxStudioLook } from './scene/studioLook.js';
 export { useCanvasTexture } from './styling/textures.js';
 export type { VxTexturePurpose, VxCanvasTextureOptions } from './styling/textures.js';
 export type { VxEnvironmentProps, VxCameraProps, VxFloorProps } from './scene/declarations.js';
 export { mergeComposerOptions, resolveComposerOptions, resolveNodeEffects } from './scene/composer.js';
-export type { VxComposerOptions, VxComposerPreset, VxComposerQuality, VxAntialias,
+export type { VxComposerOptions, VxComposerPreset, VxComposerQuality, VxAntialias, VxToneMapping,
     VxBloomMode, VxBloomOptions, VxAmbientOcclusionOptions, VxGradingOptions, VxVignetteOptions,
     VxComposerPass, VxEffectOption, VxNodeEffects,
     VxResolvedComposerOptions } from './scene/composer.js';

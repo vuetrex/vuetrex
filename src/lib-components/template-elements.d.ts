@@ -1,7 +1,7 @@
 import type { DefineComponent, VNode, VNodeProps } from 'vue'
 import type { builtinElementTags } from './compiler.js'
 import type {
-    VxGeometryProps, VxGroupProps, VxInstanceProps, VxLayerProps, VxMeshProps,
+    VxBoxProps, VxGeometryProps, VxGroupProps, VxInstanceProps, VxLayerProps, VxMeshProps,
     VxNodeProps, VxPanelProps, VxRingProps, VxSpacerProps, VxWedgeProps,
 } from './root-api.js'
 import type { VxMouseEvent } from './three/stage.js'
@@ -46,7 +46,7 @@ interface SceneElements {
     'vx-ring': Spatial<VxRingProps>
     'vx-panel': Spatial<VxPanelProps>
     'vx-spacer': Spatial<VxSpacerProps>
-    'vx-box': Spatial<VxMeshProps>
+    'vx-box': Spatial<VxBoxProps>
     'vx-cylinder': Spatial<VxMeshProps>
     'vx-wedge': Spatial<VxWedgeProps>
     'vx-instances': Instances

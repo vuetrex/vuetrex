@@ -5,6 +5,8 @@
       <option v-for="option in choices[key]" :key="String(option)" :value="String(option)">{{ option }}</option>
     </select>
     <input v-else-if="typeof value === 'boolean'" type="checkbox" :checked="value" @change="emit('update:modelValue', { ...modelValue, [key]: ($event.target as HTMLInputElement).checked })" />
+    <input v-else-if="key === 'color' || key === 'emissive'" type="color" :value="value"
+      @input="update(key, ($event.target as HTMLInputElement).value)" />
     <input v-else :type="typeof value === 'number' ? 'number' : 'text'" :value="value" step="any"
       :min="limits[key]?.[0]" :max="limits[key]?.[1]" @change="update(key, ($event.target as HTMLInputElement).value, $event.target as HTMLInputElement)" />
   </label>
@@ -19,7 +21,7 @@ const choices: Record<string, (string | boolean)[]> = {
 }
 const limits: Record<string, number[]> = {
   maxPixelRatio: [0.5, 3], exposure: [0.000001], intensity: [0, 1], contrast: [0, 2], saturation: [0, 2],
-  bloomGain: [0, 4], threshold: [0],
+  bloomGain: [0, 4], threshold: [0], power: [0.000001], roughness: [0, 1], metalness: [0, 1],
 }
 function update(key: string | number, raw: string, input?: HTMLInputElement) {
   if (input && !input.reportValidity()) return

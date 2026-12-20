@@ -353,3 +353,11 @@ export interface VxGeometryProps extends VxNodeProps {
      */
     anchor?: GeometryAnchor
 }
+
+/** Additional fixed-geometry props accepted by vx-box. */
+export interface VxBoxProps extends VxMeshProps {
+    /** Edge radius in local units. Zero makes the edges sharp.
+     * @default 0.02
+     */
+    bevel?: number
+}

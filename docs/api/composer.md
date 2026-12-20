@@ -23,7 +23,7 @@ camelCase; bind objects and booleans explicitly.
 | `quality` | `low`, `balanced`, `high` | `balanced` |
 | `maxPixelRatio` | finite number, `0.5..3` | `1.5`, further capped by quality and device pixel ratio |
 | `reducedEffects` | `boolean` or `system` | `system`; reduction disables bloom and vignette |
-| `output` | `{ exposure?: number }` | Exposure `1`; must be finite and positive |
+| `output` | `{ exposure?: number, toneMapping?: VxToneMapping }` | Positive exposure, default `1`. Tone mapping defaults to `renderer`. |
 | `bloom` | Effect option for `VxBloomOptions` | Preset-dependent |
 | `ambientOcclusion` | Effect option for `VxAmbientOcclusionOptions` | Preset-dependent |
 | `grading` | Effect option for `VxGradingOptions` | Preset-dependent |
@@ -48,6 +48,10 @@ These are the current preset values, before explicit overrides:
 | `luminous` | Selected, strength `0.3`, radius `0.3`, threshold `0` | Off | Off | Off |
 | `editorial` | Off | Off | Contrast `1.05`, saturation `0.95` | Strength `0.08`, offset `0.8` |
 
+`output.toneMapping` accepts `renderer` (inherit the original renderer setting), `aces` (ACES Filmic),
+`agx` (AgX), or `neutral` (Neutral). Switch curves with the same camera and materials, then adjust exposure.
+The output pass applies the selected curve once. Removing the composer restores the original renderer settings.
+
 Every preset uses exposure `1`, balanced quality, maximum pixel ratio `1.5`, system reduced-effects handling,
 automatic AA, no custom passes, and no annotation protection. Presets do not change lighting, materials, floors, or camera poses.
 
@@ -63,6 +67,7 @@ Defaults apply when enabling an effect without a preset value for that field.
 | `bloom.threshold` | `0` selected, `1` when selecting luminance mode | Nonnegative source luminance before exposure and bloom gain |
 | `ambientOcclusion.intensity` | `0.2` | `0..1` |
 | `ambientOcclusion.radius` | `0.25` | Positive world-unit radius |
+| `ambientOcclusion.power` | `1` | Positive exponent applied before blending. Values above 1 deepen contact shadows. |
 | `grading.contrast` | `1` | `0..2`; identity at `1` |
 | `grading.saturation` | `1` | `0..2`; identity at `1` |
 | `vignette.strength` | `0.1` | `0..0.3` |

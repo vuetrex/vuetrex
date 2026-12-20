@@ -1,6 +1,6 @@
 import { watchSceneEffect } from '../diagnostics/sceneErrors.js'
 import { resolveMaterialBinding, type VxMaterialBinding } from '../styling/stylesheets.js'
-import {reactive, watchEffect, WatchStopHandle, computed, ComputedRef} from 'vue';
+import {reactive, shallowRef, watchEffect, WatchStopHandle, computed, ComputedRef} from 'vue';
 import { Base } from './Base.js';
 import { Node } from '@/lib-components/nodes/Node.js';
 import { VuetrexStage } from '@/lib-components/three/stage.js';
@@ -191,6 +191,9 @@ export abstract class MeshNode extends Node {
     syncWithThree() {
         if (this.stopHandle || this.removed) return;
 
+        // A shape-specific input such as bevel can replace the mesh without
+        // changing the layout. Labels must follow the actual mesh identity.
+        const labelParent = shallowRef<typeof this.element.mesh>(null);
         // Geometry watchEffect — rebuilds mesh when layout or geometry params change.
         this.stopHandle = watchSceneEffect(this, () => {
             const { myIdx, siblingCount } = this.layoutContext.value;
@@ -201,6 +204,7 @@ export abstract class MeshNode extends Node {
                 this.clearMesh();
                 const parentObj = this.nearestAncestorObject()
                 this.stage.renderMesh(this.element, height, size, this.modelGen(), parentObj);
+                labelParent.value = this.element.mesh;
                 this.materialController.setTarget(this.element.mesh ?? undefined);
                 this.subscribeEvents();
             }
@@ -228,15 +232,13 @@ export abstract class MeshNode extends Node {
         // Re-runs when lines, geometry, or the layout context change; the latter
         // covers the case where the geometry effect rebuilt the parent mesh.
         this.labelStopHandle = watchSceneEffect(this, () => {
-            // Track layout context so we re-run right after a geometry rebuild.
-            void this.layoutContext.value;
             const {
                 lines, size, height, depth,
                 labelFace, labelColor,
                 labelPadding, labelFontSize, labelLineHeight,
                 labelAlign,
             } = this.state;
-            const parentMesh = this.element.mesh;
+            const parentMesh = labelParent.value;
             if (!parentMesh) return;
             if (!lines || lines.length === 0) {
                 this.disposeLabel();

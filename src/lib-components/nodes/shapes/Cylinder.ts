@@ -23,7 +23,7 @@ export class Cylinder extends MeshNode {
         shape.absarc(0, 0, width, Math.PI, Math.PI * 3 / 2, false);
         shape.absarc(0, 0, width, Math.PI * 3 / 2, Math.PI * 1.999, false);
         shape.closePath();
-        return new THREE.ExtrudeGeometry(shape, {
+        const geometry = new THREE.ExtrudeGeometry(shape, {
             steps: 1,
             depth: extrusionDepth,
             bevelEnabled: true,
@@ -32,6 +32,20 @@ export class Cylinder extends MeshNode {
             bevelOffset: 0,
             bevelSegments: 5
         });
+        // ExtrudeGeometry duplicates vertices and supplies face normals. Keep
+        // the cap and bevel slopes, but smooth the side around the circular axis.
+        const position = geometry.getAttribute('position');
+        const normal = geometry.getAttribute('normal');
+        for (let i = 0; i < position.count; i++) {
+            const nz = normal.getZ(i);
+            if (Math.abs(nz) >= 1) continue;
+            const x = position.getX(i), y = position.getY(i);
+            const radiusSq = x * x + y * y;
+            if (radiusSq === 0) continue;
+            const factor = Math.sqrt((1 - nz * nz) / radiusSq);
+            normal.setXYZ(i, x * factor, y * factor, nz);
+        }
+        return geometry;
     }
 
     modelGen(): (height: number, size: number) => THREE.Mesh {

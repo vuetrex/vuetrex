@@ -15,7 +15,7 @@ function profile(preset: VxComposerPreset, bloom: false | VxBloomOptions,
     grading: VxResolvedComposerOptions['grading'] = false,
     vignette: VxResolvedComposerOptions['vignette'] = false): VxResolvedComposerOptions {
     return Object.freeze({ preset, enabled: true, quality: 'balanced', maxPixelRatio: 1.5,
-        reducedEffects: 'system', output: Object.freeze({ exposure: 1 }),
+        reducedEffects: 'system', output: Object.freeze({ exposure: 1, toneMapping: 'renderer' }),
         bloom: bloom === false ? false : Object.freeze({ ...bloom }),
         ambientOcclusion: ambientOcclusion === false ? false : Object.freeze({ ...ambientOcclusion }),
         grading: grading === false ? false : Object.freeze({ ...grading }),
@@ -25,10 +25,10 @@ function profile(preset: VxComposerPreset, bloom: false | VxBloomOptions,
 
 const effectKeys = ['bloom', 'ambientOcclusion', 'grading', 'vignette'] as const
 const allowed = new Set(['preset', 'enabled', 'quality', 'maxPixelRatio', 'reducedEffects', 'output', ...effectKeys, 'passes', 'protectAnnotations', 'antialias'])
-const allowedOutput = new Set(['exposure'])
+const allowedOutput = new Set(['exposure', 'toneMapping'])
 const allowedNested: Record<(typeof effectKeys)[number], ReadonlySet<string>> = {
     bloom: new Set(['mode', 'strength', 'radius', 'threshold']),
-    ambientOcclusion: new Set(['intensity', 'radius']),
+    ambientOcclusion: new Set(['intensity', 'radius', 'power']),
     grading: new Set(['contrast', 'saturation']),
     vignette: new Set(['strength', 'offset']),
 }
@@ -76,18 +76,24 @@ export function resolveComposerOptions(...layers: ComposerLayer[]): VxResolvedCo
     if (reducedEffects !== 'system' && typeof reducedEffects !== 'boolean') fail('composer.reducedEffects', 'must be true, false, or system')
     const output = merged.output ?? {}
     const exposure = positive('composer.output.exposure', output.exposure, base.output.exposure)
+    const toneMapping = output.toneMapping === undefined ? base.output.toneMapping : output.toneMapping
+    enumValue('composer.output.toneMapping', toneMapping, ['renderer', 'aces', 'agx', 'neutral'])
     const antialias = merged.antialias ?? base.antialias
     enumValue('composer.antialias', antialias, ['auto', 'off', 'fxaa'])
     const bloom = resolveBloom(merged.bloom, base.bloom)
     const ambientOcclusion = resolveSimpleEffect('ambientOcclusion', merged.ambientOcclusion, base.ambientOcclusion,
-        { intensity: 0.2, radius: 0.25 }, fields => ({ intensity: bounded('composer.ambientOcclusion.intensity', fields.intensity, 0.2, 0, 1), radius: positive('composer.ambientOcclusion.radius', fields.radius, 0.25) }))
+        { intensity: 0.2, radius: 0.25 }, fields => ({
+            intensity: bounded('composer.ambientOcclusion.intensity', fields.intensity, 0.2, 0, 1),
+            radius: positive('composer.ambientOcclusion.radius', fields.radius, 0.25),
+            power: positive('composer.ambientOcclusion.power', fields.power, 1),
+        }))
     const grading = resolveSimpleEffect('grading', merged.grading, base.grading,
         { contrast: 1, saturation: 1 }, fields => ({ contrast: bounded('composer.grading.contrast', fields.contrast, 1, 0, 2), saturation: bounded('composer.grading.saturation', fields.saturation, 1, 0, 2) }))
     const vignette = resolveSimpleEffect('vignette', merged.vignette, base.vignette,
         { strength: 0.1, offset: 0.8 }, fields => ({ strength: bounded('composer.vignette.strength', fields.strength, 0.1, 0, 0.3), offset: bounded('composer.vignette.offset', fields.offset, 0.8, 0, 1) }))
     const protectAnnotations = booleanValue('composer.protectAnnotations', merged.protectAnnotations, base.protectAnnotations)
     return Object.freeze({ preset, enabled, quality, maxPixelRatio: Math.min(maxPixelRatio, qualityCap), reducedEffects,
-        output: Object.freeze({ exposure }), bloom, ambientOcclusion, grading, vignette,
+        output: Object.freeze({ exposure, toneMapping }), bloom, ambientOcclusion, grading, vignette,
         passes: resolvePasses(merged.passes), protectAnnotations, antialias })
 }
 

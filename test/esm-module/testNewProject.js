@@ -80,8 +80,14 @@ try {
     ].join('\n'))
 
     await writeFile(join(projectRoot, 'consumer.ts'), [
-        "import { particles, composer, Vuetrex, VxStylesheet, VxStyleSheet, defineVxStyleSheet, finishes, useCanvasTexture, GroupNode, Row, Stack, Ring, Layer, Panel, Spacer, MeshNode, Box, Cylinder, Wedge, InstanceNode, GeometryNode, gridLayout, type VuetrexProps, type VuetrexEvents, type VxSettings, type VxMaterialBinding, type VxEnvironmentProps, type VxCameraProps, type VxFloorProps, type VxSceneError, type ConnectorHandle, type ConnectorPortDeclarationRecord, type ConnectorHostProps, type VxGroupProps, type VxRingProps, type VxPanelProps, type VxMeshProps, type VxInstanceProps, type VxGeometryProps, type Layout } from '@vuetrex/vuetrex'",
+        "import { particles, composer, studioLook, type VxBoxProps, type VxToneMapping, Vuetrex, VxStylesheet, VxStyleSheet, defineVxStyleSheet, finishes, useCanvasTexture, GroupNode, Row, Stack, Ring, Layer, Panel, Spacer, MeshNode, Box, Cylinder, Wedge, InstanceNode, GeometryNode, gridLayout, type VuetrexProps, type VuetrexEvents, type VxSettings, type VxMaterialBinding, type VxEnvironmentProps, type VxCameraProps, type VxFloorProps, type VxSceneError, type ConnectorHandle, type ConnectorPortDeclarationRecord, type ConnectorHostProps, type VxGroupProps, type VxRingProps, type VxPanelProps, type VxMeshProps, type VxInstanceProps, type VxGeometryProps, type Layout } from '@vuetrex/vuetrex'",
         "import { Pass } from 'three/examples/jsm/postprocessing/Pass.js'",
+        "const look = studioLook('porcelain')",
+        "const curve: VxToneMapping = 'agx'",
+        "look.lighting.keyAzimuth = -45",
+        "composer({ ...look.composer, output: { toneMapping: curve }, ambientOcclusion: { power: 1.5 } })",
+        "const box = { bevel: 0.04 } satisfies VxBoxProps",
+        "void box",
         "const postprocessing = composer().bloom({ strength: 0.4 }).grading().pass('custom', () => new Pass(), 'display').build()",
         "// @ts-expect-error fluent chains retain option types",
         "composer().bloom().grading({ contrast: 'invalid' })",

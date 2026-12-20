@@ -49,14 +49,25 @@ allowed per scene. Removing the declaration restores the previous stage configur
 
 | Element | Props and defaults |
 | --- | --- |
-| `vx-environment` | `preset="studio"`, optional caller-owned `texture`, `enabled=true`, `intensity=0.55`, Y `rotation=0` in radians |
+| `vx-environment` | `preset="studio"` or `"softbox"`, optional caller-owned `texture`, `enabled=true`, `intensity=0.55`, Y `rotation=0` in radians |
 | `vx-lighting` | `keyIntensity=5.5`, `fillIntensity=2`, `shadowQuality="medium"` (`off`, `low`, `medium`, `high`) |
 | `vx-camera` | `fit="content"`, `direction=[0, 0.65, 1]`, `padding=0.75`, `duration=0.6` seconds; optional `motion="sway"`, `"figure-eight"`, or `"orbit"` |
 | `vx-floor` | `finish="matte"` or `"mirror"`, `color=0x3f3f3f`, `reflection=0.6`, `grid=false`, `captions=false`; optional paired `fadeStart` and `fadeEnd` |
 | `vx-composer` | Image effects: `preset`, `quality`, `bloom`, `ambientOcclusion`, `grading`, `vignette`, `protectAnnotations`, `antialias`, `passes`; see the [composer reference](/api/composer) |
 
-Live lighting controls the two stage-owned directional lights. The shadow-casting key uses `lightColor2`;
-the fill uses `lightColor1`. Intensities must be finite and nonnegative; zero turns off that light's contribution.
+Live lighting controls the two stage-owned directional lights. Intensities must be finite and nonnegative.
+Zero turns off that light's contribution. The [studio looks](/guide/visual-design#studio-lighting) combine these
+controls with an environment, a floor, and a composer.
+
+| Lighting prop | Default | Meaning |
+| --- | --- | --- |
+| `keyColor`, `fillColor` | Stage `lightColor2`, `lightColor1` | RGB integers such as `0xfffaf5` |
+| `keyAzimuth` | About −28.3° | Degrees from +Z toward +X |
+| `keyElevation` | About 45.5° | Degrees above the XZ plane, from 0 to 90 |
+| `shadowRadius` | `7` | Nonnegative blur radius in shadow map texels |
+| `shadowBias` | `-0.003` | Depth offset in [−1, 1]. Adjust in small steps to avoid self-shadowing or detached shadows. |
+
+The default angles preserve the original key position at `(-7, 15, 13)`.
 
 ```vue
 <vx-lighting :key-intensity="4" :fill-intensity="1.5" shadow-quality="high" />
@@ -70,7 +81,9 @@ listed defaults; removing the declaration restores the configuration captured at
 is allowed per scene. Environment lighting and application-added lights are independent. These controls do not
 add baked/contact shading, composer ambient occlusion, or bloom.
 
-Environment texture input takes precedence over the studio preset. Disabling preserves the generated texture for
+The `softbox` environment adds vertical strips that extend below the horizon for reflections on metal viewed
+from above. Rotate the environment to move the highlights independently of the key shadow.
+Environment texture input takes precedence over either preset. Disabling preserves the generated texture for
 reuse; replacing it with a borrowed texture disposes the generated resource. Camera direction sets the view heading,
 while fitting determines distance. Floor reflection is 0–1; increasing it reduces the opaque floor contribution.
 Set both floor fade values to blend the floor into the exact stage background by its world-space X/Z extent. For
@@ -146,7 +159,7 @@ Geometry props are intentionally shape-specific:
 
 | Element | `size` | `height` | `depth` | Additional geometry props |
 |---|---|---|---|---|
-| `<vx-box>` | Width and default Z depth | Exact vertical extent | Overrides Z depth when positive | Rounded bevel is built in |
+| `<vx-box>` | Width and default Z depth | Exact vertical extent | Overrides Z depth when positive | `bevel` defaults to `0.02` world units. Use `0` for sharp edges. |
 | `<vx-cylinder>` | Radial footprint | Exact vertical extent | Ignored | Bevel is built in |
 | `<vx-wedge>` | Automatic-ring slot size | Extrusion height | Ignored | `thickness`; parent ring `radius` and `gap-ratio` |
 

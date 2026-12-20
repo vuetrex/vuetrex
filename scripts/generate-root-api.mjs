@@ -92,7 +92,7 @@ for (const [name, type, tagDescription, acceptsChildren] of [
     ['vx-layer', 'VxLayerProps', 'Depth-layout container and scaling boundary.', true],
     ['vx-panel', 'VxPanelProps', 'Visual rounded-box container with independent label and child-layout regions.', true],
     ['vx-spacer', 'VxSpacerProps', 'Non-visual node that reserves an explicit slot in its parent layout.', false],
-    ['vx-box', 'VxMeshProps', 'Fixed rounded box geometry. A positive depth overrides its Z extent.', false],
+    ['vx-box', 'VxBoxProps', 'Fixed rounded box geometry. A positive depth overrides its Z extent.', false],
     ['vx-cylinder', 'VxMeshProps', 'Fixed beveled cylinder geometry.', false],
     ['vx-wedge', 'VxWedgeProps', 'Fixed beveled ring-segment geometry designed for vx-ring layouts.', false],
     ['vx-instances', 'VxInstanceProps', 'Keyed repeated geometry realized as one instanced mesh.', false],
