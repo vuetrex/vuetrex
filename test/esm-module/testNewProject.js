@@ -14,13 +14,14 @@ const projectRoot = await mkdtemp(join(integrationTempRoot, 'vuetrex-esm-consume
 
 try {
     await mkdir(join(projectRoot, 'src'), { recursive: true })
-    await mkdir(join(projectRoot, 'node_modules', '@exceeder'), { recursive: true })
+    await mkdir(join(projectRoot, 'node_modules', '@vuetrex'), { recursive: true })
 
     const packed = JSON.parse(execFileSync('npm', ['pack', '--ignore-scripts', '--json', '--cache', join(projectRoot, 'npm-cache'), '--pack-destination', projectRoot], { cwd: repositoryRoot, encoding: 'utf8' }))[0]
-    const packageRoot = join(projectRoot, 'node_modules', '@exceeder', 'vuetrex')
+    const packageRoot = join(projectRoot, 'node_modules', '@vuetrex', 'vuetrex')
     await mkdir(packageRoot, { recursive: true })
     execFileSync('tar', ['-xzf', join(projectRoot, packed.filename), '--strip-components=1', '-C', packageRoot])
     const manifest = JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8'))
+    assert.equal(manifest.name, '@vuetrex/vuetrex')
     // Runtime dependencies must remain imports rather than being embedded in the package.
     const bundlePath = join(packageRoot, manifest.exports['.'].import)
     const bundle = await readFile(bundlePath, 'utf8')
@@ -79,7 +80,7 @@ try {
     ].join('\n'))
 
     await writeFile(join(projectRoot, 'consumer.ts'), [
-        "import { particles, composer, Vuetrex, VxStylesheet, VxStyleSheet, defineVxStyleSheet, finishes, useCanvasTexture, GroupNode, Row, Stack, Ring, Layer, Panel, Spacer, MeshNode, Box, Cylinder, Wedge, InstanceNode, GeometryNode, gridLayout, type VuetrexProps, type VuetrexEvents, type VxSettings, type VxMaterialBinding, type VxEnvironmentProps, type VxCameraProps, type VxFloorProps, type VxSceneError, type ConnectorHandle, type ConnectorPortDeclarationRecord, type ConnectorHostProps, type VxGroupProps, type VxRingProps, type VxPanelProps, type VxMeshProps, type VxInstanceProps, type VxGeometryProps, type Layout } from '@exceeder/vuetrex'",
+        "import { particles, composer, Vuetrex, VxStylesheet, VxStyleSheet, defineVxStyleSheet, finishes, useCanvasTexture, GroupNode, Row, Stack, Ring, Layer, Panel, Spacer, MeshNode, Box, Cylinder, Wedge, InstanceNode, GeometryNode, gridLayout, type VuetrexProps, type VuetrexEvents, type VxSettings, type VxMaterialBinding, type VxEnvironmentProps, type VxCameraProps, type VxFloorProps, type VxSceneError, type ConnectorHandle, type ConnectorPortDeclarationRecord, type ConnectorHostProps, type VxGroupProps, type VxRingProps, type VxPanelProps, type VxMeshProps, type VxInstanceProps, type VxGeometryProps, type Layout } from '@vuetrex/vuetrex'",
         "import { Pass } from 'three/examples/jsm/postprocessing/Pass.js'",
         "const postprocessing = composer().bloom({ strength: 0.4 }).grading().pass('custom', () => new Pass(), 'display').build()",
         "// @ts-expect-error fluent chains retain option types",
@@ -139,7 +140,7 @@ try {
     execFileSync(process.execPath, [join(repositoryRoot, 'node_modules', 'typescript', 'bin', 'tsc'), '-p', join(projectRoot, 'tsconfig.json')], { stdio: 'inherit' })
 
     // Exercise actual template inference as well as TypeScript object assignments.
-    const template = (attributes) => `<script setup lang="ts">\nimport { Vuetrex, VxStylesheet, defineVxStyleSheet } from '@exceeder/vuetrex'\nconst sheet = defineVxStyleSheet({ common: { materials: { accent: { base: { color: 'red' } } } } })\n</script>\n<template><vx-stylesheet :sheets="[sheet]"><Vuetrex ${attributes} /></vx-stylesheet></template>`
+    const template = (attributes) => `<script setup lang="ts">\nimport { Vuetrex, VxStylesheet, defineVxStyleSheet } from '@vuetrex/vuetrex'\nconst sheet = defineVxStyleSheet({ common: { materials: { accent: { base: { color: 'red' } } } } })\n</script>\n<template><vx-stylesheet :sheets="[sheet]"><Vuetrex ${attributes} /></vx-stylesheet></template>`
     await writeFile(join(projectRoot, 'Root.vue'), template(':camera="{ orbit: { target: [0, 0, 0], height: 9, radius: 24, azimuth: -30 } }" :settings="{ fog: { near: 20 } }" :sheets="[sheet]" scheme="system" :stopped="false" @ready="stage => stage.camera.timeline({ yoyo: true }).to({ azimuth: 30 }, { duration: 60 })"'))
     await cp(join(repositoryRoot, 'test', 'esm-module', 'StrictScene.vue'), join(projectRoot, 'Scene.vue'))
     await writeFile(join(projectRoot, 'vue-tsconfig.json'), JSON.stringify({
@@ -151,7 +152,7 @@ try {
     ], { encoding: 'utf8', stdio })
     vueCheck('inherit')
     await writeFile(join(projectRoot, 'Scene.vue'), `<script setup lang="ts">
-import { Vuetrex } from '@exceeder/vuetrex'
+import { Vuetrex } from '@vuetrex/vuetrex'
 </script>
 <template>
   <Vuetrex>

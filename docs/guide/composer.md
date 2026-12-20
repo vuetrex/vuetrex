@@ -21,7 +21,7 @@ effect without rebuilding your scene nodes.
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Vuetrex } from '@exceeder/vuetrex'
+import { Vuetrex } from '@vuetrex/vuetrex'
 
 const bloomStrength = ref(0.3)
 </script>
@@ -92,7 +92,7 @@ Always keep meaningful labels or shape cues for state. A glow should reinforce a
 Composer options can live alongside materials in a stylesheet:
 
 ```ts
-import { defineVxStyleSheet } from '@exceeder/vuetrex'
+import { defineVxStyleSheet } from '@vuetrex/vuetrex'
 
 const styles = defineVxStyleSheet({
   common: { composer: { preset: 'technical' } },

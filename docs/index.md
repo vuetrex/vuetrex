@@ -30,7 +30,7 @@ camera target; changing health updates its material. Vuetrex measures and resync
 
 ```vue
 <script setup lang="ts">
-import { Vuetrex } from '@exceeder/vuetrex'
+import { Vuetrex } from '@vuetrex/vuetrex'
 
 const services = [
   { id: 'gateway', healthy: true },

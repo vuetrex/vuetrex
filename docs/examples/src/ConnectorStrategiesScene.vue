@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Vuetrex, connectors } from '@exceeder/vuetrex'
+import { Vuetrex, connectors } from '@vuetrex/vuetrex'
 
 const routes = [
   { id: 'direct', strategy: 'direct', color: 0x2a5cb2 },

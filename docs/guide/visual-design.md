@@ -49,7 +49,7 @@ service stay quiet.
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Vuetrex } from '@exceeder/vuetrex'
+import { Vuetrex } from '@vuetrex/vuetrex'
 
 const services = ref([
   { id: 'gateway', status: 'healthy' },

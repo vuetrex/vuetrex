@@ -39,6 +39,6 @@ and render-contribution adapters. See [Architecture](/architecture#optional-post
 
 ## Historical design
 
-The [archived composer design](https://github.com/exceeder/vuetrex/blob/main/docs/superpowers/specs/2026-10-02-composer-and-visual-styles-design.md)
+The [archived composer design](https://github.com/vuetrex/vuetrex/blob/develop/docs/superpowers/specs/2026-10-02-composer-and-visual-styles-design.md)
 preserves the original motivation, implementation sequence, and acceptance cases. It mixes earlier proposals with
 implemented behavior and is excluded from the published documentation. Use the guide and API reference for current contracts.

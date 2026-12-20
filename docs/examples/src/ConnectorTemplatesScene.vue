@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Quaternion, Vector3 } from 'three'
-import { Vuetrex, defineVxStyleSheet } from '@exceeder/vuetrex'
+import { Vuetrex, defineVxStyleSheet } from '@vuetrex/vuetrex'
 import Cafe3D from './Cafe3D.vue'
 
 const rotated = ref(true)

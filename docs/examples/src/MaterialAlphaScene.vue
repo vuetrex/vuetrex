@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import { CanvasTexture, DoubleSide, SRGBColorSpace } from 'three'
-import { Vuetrex } from '@exceeder/vuetrex'
+import { Vuetrex } from '@vuetrex/vuetrex'
 
 const modes = ['opaque', 'blend', 'mask'] as const
 const opacity = ref(0.8)

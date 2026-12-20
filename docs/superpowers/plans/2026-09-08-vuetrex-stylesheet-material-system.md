@@ -167,7 +167,7 @@ semantics.
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Vuetrex, VxStyleSheet } from '@exceeder/vuetrex'
+import { Vuetrex, VxStyleSheet } from '@vuetrex/vuetrex'
 import { vuetrexDefaults } from './styles/vuetrex.js'
 import { plantStyles } from './styles/plant.js'
 import { applicationStyles } from './styles/application.js'
@@ -195,7 +195,7 @@ or the procedural geometry graph.
 ### Define light and dark appearances outside scene logic
 
 ```ts
-import { defineVxStyleSheet } from '@exceeder/vuetrex'
+import { defineVxStyleSheet } from '@vuetrex/vuetrex'
 
 export const plantStyles = defineVxStyleSheet({
   light: {

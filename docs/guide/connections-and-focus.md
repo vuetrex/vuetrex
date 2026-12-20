@@ -92,7 +92,7 @@ children. Fixed meshes, `vx-geometry`, and `vx-instances` accept declarations bu
 
 ```vue
 <script setup lang="ts">
-import { connectors } from '@exceeder/vuetrex'
+import { connectors } from '@vuetrex/vuetrex'
 
 const dependencies = connectors
   .edge('gateway', 'orders', { key: 'gateway-orders' })
@@ -280,7 +280,7 @@ inheritance when binding `$attrs` explicitly:
 ```vue
 <!-- TransformNode.vue: GeoNode must itself expose #ports and #connections. -->
 <script setup lang="ts">
-import type { Placement } from '@exceeder/vuetrex'
+import type { Placement } from '@vuetrex/vuetrex'
 import GeoNode from './GeoNode.vue'
 defineOptions({ inheritAttrs: false })
 defineProps<{ placement: Placement }>()
@@ -339,7 +339,7 @@ record fields. Removing a prop restores inherited values. Color and width change
 
 ```vue
 <script setup lang="ts">
-import { Vuetrex, defineVxStyleSheet } from '@exceeder/vuetrex'
+import { Vuetrex, defineVxStyleSheet } from '@vuetrex/vuetrex'
 const styles = defineVxStyleSheet({
   common: { connectors: { primary: {
     routeStrategy: 'orthogonal', clearance: 0.3,
@@ -366,7 +366,7 @@ Appearance operators have stable keys. A route can have a broad under-stroke, a 
 particles without calculating its path again:
 
 ```ts
-import { connectors, geo, particles } from '@exceeder/vuetrex'
+import { connectors, geo, particles } from '@vuetrex/vuetrex'
 
 const diamond = geo.box({ width: 0.1, height: 0.1, depth: 0.1 })
 
@@ -501,7 +501,7 @@ not need breakpoint-specific scene scales.
 
 ```vue
 <script setup lang="ts">
-import type { VxStage } from '@exceeder/vuetrex'
+import type { VxStage } from '@vuetrex/vuetrex'
 
 function onReady(stage: VxStage) {
   stage.fitToContent({ padding: 1, duration: 0.35 })

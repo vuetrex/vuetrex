@@ -4,7 +4,7 @@ import {
   Vuetrex,
   connectors,
   type ConnectorHit
-} from '@exceeder/vuetrex'
+} from '@vuetrex/vuetrex'
 
 const camera = ref('scene')
 const selectedConnector = ref('none')

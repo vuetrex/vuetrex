@@ -9,13 +9,13 @@ Use `MeshNode` for a fixed shape with one mesh and one standard material. Compos
 multiple visual parts with Vue components and groups; use the geometry graph for
 repeated, data-driven geometry.
 
-Import extension APIs from `@exceeder/vuetrex`. No imports from `src/`, `dist_types/`,
+Import extension APIs from `@vuetrex/vuetrex`. No imports from `src/`, `dist_types/`,
 or other package internals are needed.
 
 ## Define and register a shape
 
 ```ts
-import { MeshNode, type MeshNodeStage, type ElementRegistry } from '@exceeder/vuetrex'
+import { MeshNode, type MeshNodeStage, type ElementRegistry } from '@vuetrex/vuetrex'
 import { BoxGeometry, Mesh } from 'three'
 
 export class CustomBrick extends MeshNode {
@@ -38,7 +38,7 @@ export const elements = { 'vx-custom-brick': CustomBrick } satisfies ElementRegi
 
 ```vue
 <script setup lang="ts">
-import { Vuetrex } from '@exceeder/vuetrex'
+import { Vuetrex } from '@vuetrex/vuetrex'
 import { elements } from './CustomBrick.js'
 </script>
 
@@ -56,7 +56,7 @@ For custom elements, declare their names once in a lightweight shared module:
 
 ```ts
 // elements.config.ts — no shape constructors or browser code here
-import { createElementConfig } from '@exceeder/vuetrex/compiler'
+import { createElementConfig } from '@vuetrex/vuetrex/compiler'
 export const sceneElements = createElementConfig(['vx-custom-brick'])
 ```
 

@@ -364,7 +364,7 @@ meaningful static emission or data updates.
 ## Fluent API and custom passes
 
 ```ts
-import { composer } from '@exceeder/vuetrex'
+import { composer } from '@vuetrex/vuetrex'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { ColorifyShader } from 'three/addons/shaders/ColorifyShader.js'
 

@@ -169,5 +169,5 @@ light spill, soft shadows, and simplified model details.
 1. Run `pnpm build`.
 2. Run `pnpm pack`.
 3. Copy the generated tarball path.
-4. In the target project, run `pnpm add /path/to/exceeder-vuetrex-vX.X.X.tgz`.
+4. In the target project, run `pnpm add /path/to/vuetrex-vuetrex-vX.X.X.tgz`.
 5. To update it, run the same `pnpm add` command with the new tarball.

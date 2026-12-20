@@ -1,5 +1,5 @@
 import { sceneElements } from './elements.config.js'
-import { MeshNode, type MeshNodeStage } from '@exceeder/vuetrex'
+import { MeshNode, type MeshNodeStage } from '@vuetrex/vuetrex'
 import { BoxGeometry, Mesh } from 'three'
 
 /** A consumer-owned fixed shape using only supported package imports. */

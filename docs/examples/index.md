@@ -31,5 +31,5 @@ branches instead of streets. It is not implemented yet. New entries will live he
 
 ::: tip New to Vuetrex?
 Start with [installation and Vue configuration](/guide/). Every notebook entry uses the actual public
-`@exceeder/vuetrex` package, not a substitute canvas renderer.
+`@vuetrex/vuetrex` package, not a substitute canvas renderer.
 :::

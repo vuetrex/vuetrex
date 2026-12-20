@@ -15,7 +15,7 @@ surface. A display wall combines both: it is a Vuetrex scene node whose screen i
 ```vue
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { VxDisplaySurface } from '@exceeder/vuetrex'
+import type { VxDisplaySurface } from '@vuetrex/vuetrex'
 
 const props = defineProps<{
   requestRate: number

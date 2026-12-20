@@ -30,8 +30,8 @@ import {
     type ConnectorMappingContext,
 } from '@/lib-components/connectors/types.js'
 
-const GEOMETRY_GRAPH_NODE = Symbol.for('@exceeder/vuetrex/geometry-node')
-const PARTICLE_GRAPH_NODE = Symbol.for('@exceeder/vuetrex/particle-node')
+const GEOMETRY_GRAPH_NODE = Symbol.for('@vuetrex/vuetrex/geometry-node')
+const PARTICLE_GRAPH_NODE = Symbol.for('@vuetrex/vuetrex/particle-node')
 const functionIds = new WeakMap<Function, number>()
 let functionSequence = 0
 

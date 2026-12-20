@@ -11,7 +11,7 @@ description: Configure scene rendering, camera framing, animation, and low-level
 
 ```vue
 <script setup lang="ts">
-import type { VxStage } from '@exceeder/vuetrex'
+import type { VxStage } from '@vuetrex/vuetrex'
 
 let stage: VxStage | undefined
 
@@ -166,7 +166,7 @@ An explicit pose is applied before `ready` and remains in control when scene bou
 
 ```vue
 <script setup lang="ts">
-import { Vuetrex, type VxStage, type VxCameraOrbit } from '@exceeder/vuetrex'
+import { Vuetrex, type VxStage, type VxCameraOrbit } from '@vuetrex/vuetrex'
 
 const orbit = {
   target: [0, 0, 0],
@@ -237,7 +237,7 @@ Pass settings through the `<Vuetrex :settings>` prop. See the [complete root ref
 for every setting, its default, and nested fog and diagnostic options. Settings are read at mount.
 
 ```ts
-import type { VxSettings } from '@exceeder/vuetrex'
+import type { VxSettings } from '@vuetrex/vuetrex'
 
 const settings: VxSettings = {
   backgroundColor: 0x808080,

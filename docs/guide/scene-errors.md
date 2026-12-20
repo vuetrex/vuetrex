@@ -12,7 +12,7 @@ inside the scene container, separate from the WebGL canvas.
 
 ```vue
 <script setup lang="ts">
-import { Vuetrex, type VxSceneError } from '@exceeder/vuetrex'
+import { Vuetrex, type VxSceneError } from '@vuetrex/vuetrex'
 function onSceneError(error: VxSceneError) {
   // Show your own application feedback or send to your error reporting service.
   console.log(error.tag, error.nodeId, error.property, error.correction)

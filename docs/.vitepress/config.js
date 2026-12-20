@@ -38,7 +38,7 @@ export default {
             alias: {
                 // Interactive examples use the public package import while the
                 // documentation executes the freshly built local artifact.
-                '@exceeder/vuetrex': fileURLToPath(
+                '@vuetrex/vuetrex': fileURLToPath(
                     new URL('../../dist/vuetrex.es.js', import.meta.url)
                 )
             }
@@ -47,10 +47,10 @@ export default {
     themeConfig: {
         logo: '/logo.png',
         socialLinks: [
-            {icon: 'github', link: 'https://github.com/exceeder/vuetrex'}
+            {icon: 'github', link: 'https://github.com/vuetrex/vuetrex'}
         ],
         editLink: {
-            pattern: 'https://github.com/exceeder/vuetrex/edit/main/docs/:path',
+            pattern: 'https://github.com/vuetrex/vuetrex/edit/develop/docs/:path',
             text: 'Edit this page on GitHub'
         },
         search: { provider: 'local' },
@@ -60,7 +60,7 @@ export default {
             {text: 'Scene notebook', link: '/examples/'},
             {text: 'Composition', link: '/guide/composability'},
             {text: 'API', link: '/api/'},
-            {text: 'Release Notes', link: 'https://github.com/exceeder/vuetrex/releases'},
+            {text: 'Release Notes', link: 'https://github.com/vuetrex/vuetrex/releases'},
         ],
 
         sidebar: [

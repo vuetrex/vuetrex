@@ -1,9 +1,9 @@
 import type * as THREE from 'three'
 import { GRAPH_PARAMETER, type GraphFieldContext, type GraphParameter, type GraphParameterValues } from '@/lib-components/graph/parameters.js'
 
-export const GEOMETRY_GRAPH_NODE = Symbol.for('@exceeder/vuetrex/geometry-node')
+export const GEOMETRY_GRAPH_NODE = Symbol.for('@vuetrex/vuetrex/geometry-node')
 export const GEOMETRY_PARAMETER = GRAPH_PARAMETER
-export const GEOMETRY_POINT_DOMAIN = Symbol.for('@exceeder/vuetrex/geometry-point-domain')
+export const GEOMETRY_POINT_DOMAIN = Symbol.for('@vuetrex/vuetrex/geometry-point-domain')
 
 export type Vector3Tuple = readonly [number, number, number]
 export type Vector3Object = Readonly<{ x: number; y: number; z: number }>

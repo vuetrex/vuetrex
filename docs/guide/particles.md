@@ -12,7 +12,7 @@ the same graph and can be mixed freely.
 
 ```vue
 <script setup lang="ts">
-import { particles } from '@exceeder/vuetrex'
+import { particles } from '@vuetrex/vuetrex'
 
 const requests = particles.path([
   [-3, 0.2, 0],
@@ -91,7 +91,7 @@ const flow = connectors.edge('source', 'target')
     .motion({ speed: 0.5 }))
 ```
 
-Import `connectors` and `particles` from `@exceeder/vuetrex`. With zero spread the particle centers stay exactly on
+Import `connectors` and `particles` from `@vuetrex/vuetrex`. With zero spread the particle centers stay exactly on
 the route; a small nonzero spread adds sparkle around it. TabA uses this graph API, with density expressed as
 `count: Math.round(route.totalLength * 1000)` and spread configured on the particle source.
 For particle-only connections, set `.stroke({ opacity: 0, markerEnd: false })`; a fully transparent stroke allocates
@@ -186,7 +186,7 @@ without changing components.
 Register a backend once, then select it in a graph:
 
 ```ts
-import { registerParticleBackend } from '@exceeder/vuetrex'
+import { registerParticleBackend } from '@vuetrex/vuetrex'
 
 registerParticleBackend('fbo', (program, context) => new MyFboParticleBackend(program, context))
 
@@ -207,7 +207,7 @@ than silently falling back.
 outputs remain ordinary `ParticleSource` values, so all fluent methods remain available.
 
 ```ts
-import { defineParticles, particles } from '@exceeder/vuetrex'
+import { defineParticles, particles } from '@vuetrex/vuetrex'
 
 const halo = defineParticles<{ target: string; color: number }>('halo', p =>
   particles.cloud(p.target, { count: 240, radius: 'bounds' })

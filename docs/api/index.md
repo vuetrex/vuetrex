@@ -194,7 +194,7 @@ Shared mesh props:
 ### Connector graph
 
 ```ts
-import { connectors } from '@exceeder/vuetrex'
+import { connectors } from '@vuetrex/vuetrex'
 
 const graph = connectors
   .edges(links, {
@@ -459,7 +459,7 @@ The package exports:
 
 ## Fixed-shape extension API
 
-`MeshNode`, `MeshNodeStage`, and `MeshState` are exported from `@exceeder/vuetrex`.
+`MeshNode`, `MeshNodeStage`, and `MeshState` are exported from `@vuetrex/vuetrex`.
 Register subclasses through `elements` or `registerElement()`. See the
 [fixed-shape extension guide](/guide/fixed-shape-extensions) for the supported hooks,
 geometry/material ownership, compiler configuration, and packaged-consumer example.
@@ -467,4 +467,4 @@ geometry/material ownership, compiler configuration, and packaged-consumer examp
 `createElementConfig(customTags)` shares exact tag recognition and validated runtime
 bindings via `isCustomElement` and `defineElements()`. Use `isVuetrexElement` for
 built-ins only. Both helpers are available from the lightweight
-`@exceeder/vuetrex/compiler` entry point as well as the package root.
+`@vuetrex/vuetrex/compiler` entry point as well as the package root.

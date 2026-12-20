@@ -107,7 +107,7 @@ import {
   label,
   ring,
   type RepresentationRecipe,
-} from '@exceeder/vuetrex'
+} from '@vuetrex/vuetrex'
 
 export const serviceRecipe = {
   select(snapshot) {
@@ -175,7 +175,7 @@ export const serviceRecipe = {
 Execute it from a computed value:
 
 ```ts
-import { connectors, particles } from '@exceeder/vuetrex'
+import { connectors, particles } from '@vuetrex/vuetrex'
 
 const scene = computed(() => compose(serviceRecipe, snapshot.value, {
   time: timeline.value,
@@ -252,7 +252,7 @@ the parent's local coordinate space. Its descendants can still contain normal ro
 The same service component can support several questions:
 
 ```ts
-import { ring, row, timeline } from '@exceeder/vuetrex'
+import { ring, row, timeline } from '@vuetrex/vuetrex'
 
 arrange(snapshot, context) {
   switch (context.parameters?.pattern) {

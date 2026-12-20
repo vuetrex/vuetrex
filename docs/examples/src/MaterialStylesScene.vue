@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Vuetrex, type VxMaterialProps } from '@exceeder/vuetrex'
+import { Vuetrex, type VxMaterialProps } from '@vuetrex/vuetrex'
 
 const surface = Object.freeze({ color: 0x2a5cb2, roughness: 0.65, metalness: 0.1 })
 const attention = Object.freeze({ color: 0xd4a12a, emissive: 0x402000, emissiveIntensity: 0.3 })

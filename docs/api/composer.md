@@ -6,7 +6,7 @@ outline: deep
 
 # Composer API
 
-These APIs are implemented and exported by `@exceeder/vuetrex`. Start with the
+These APIs are implemented and exported by `@vuetrex/vuetrex`. Start with the
 [composer guide](/guide/composer) for a complete scene. [Contributor design notes](/design/composer-and-visual-styles)
 contain future ideas rather than additional supported options.
 
@@ -137,7 +137,7 @@ processing and AA. The backend loads on demand and the stage owns its render tar
 ## Fluent authoring
 
 ```ts
-import { composer } from '@exceeder/vuetrex'
+import { composer } from '@vuetrex/vuetrex'
 
 const plan = composer({ preset: 'technical', quality: 'balanced' })
   .bloom({ mode: 'selected', strength: 0.25 })
@@ -157,7 +157,7 @@ reduced-effects and quality fallbacks are visible through diagnostics.
 ## Custom passes
 
 ```ts
-import { composer } from '@exceeder/vuetrex'
+import { composer } from '@vuetrex/vuetrex'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { ColorifyShader } from 'three/addons/shaders/ColorifyShader.js'
 

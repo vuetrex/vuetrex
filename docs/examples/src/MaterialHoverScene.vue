@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Vuetrex, type VxHoverProps } from '@exceeder/vuetrex'
+import { Vuetrex, type VxHoverProps } from '@vuetrex/vuetrex'
 
 const surface = Object.freeze({ color: 0x2a5cb2, roughness: 0.6 })
 const enabled = ref(true)

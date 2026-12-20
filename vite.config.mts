@@ -104,6 +104,8 @@ export default defineConfig(({ mode }) => ({
         environment: "happy-dom",
         setupFiles: ['./test/setup.ts'],
         alias: {
+            // CI runs unit tests before the package exports exist in dist.
+            [resolveFromConfig('./package.json').name]: path.resolve(__dirname, 'src/lib-components/index.ts'),
             // Vitest resolves external package entry points with Node semantics,
             // which ignores Troika's legacy `module` field and selects its UMD
             // `main`. Point the test graph at the published ESM entry explicitly.

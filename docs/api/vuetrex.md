@@ -12,7 +12,7 @@ Import `Vuetrex` locally. Both `<Vuetrex>` and `<vuetrex>` work in Vue templates
 
 ```vue
 <script setup lang="ts">
-import { Vuetrex, type VxSettings, type VxStage } from '@exceeder/vuetrex'
+import { Vuetrex, type VxSettings, type VxStage } from '@vuetrex/vuetrex'
 
 const settings = {
   backgroundColor: 0x808080,
