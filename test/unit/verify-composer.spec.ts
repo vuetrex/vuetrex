@@ -7,6 +7,7 @@ import { ComposerDeclaration } from '@/lib-components/scene/declarations.js'
 import { GroupNode } from '@/lib-components/nodes/GroupNode.js'
 import type { VuetrexStage } from '@/lib-components/three/stage.js'
 import { ComposerController } from '@/lib-components/three/postprocessing/ComposerController.js'
+import { studioLook } from '@/lib-components/scene/studioLook.js'
 import { composer } from '@/lib-components/scene/composer-builder.js'
 import { Pass } from 'three/examples/jsm/postprocessing/Pass.js'
 import Scene from '@/lib-components/three/scene.js'
@@ -39,6 +40,7 @@ describe('composer configuration', () => {
     it.each([
         [{ nope: true }, 'composer.nope'],
         [{ ambientOcclusion: { intensity: 2 } }, 'composer.ambientOcclusion.intensity'],
+        [{ ambientOcclusion: { power: 0 } }, 'composer.ambientOcclusion.power'],
         [{ grading: { contrast: -1 } }, 'composer.grading.contrast'],
         [{ output: { exposure: 0 } }, 'composer.output.exposure'],
         [{ bloom: { strength: 3 } }, 'composer.bloom.strength'],
@@ -55,7 +57,7 @@ describe('composer configuration', () => {
         for (const name of ['lut', 'depthOfField', 'outlines']) {
             expect(() => resolveComposerOptions({ [name]: false } as any)).toThrow(`composer.${name}`)
         }
-        expect(() => resolveComposerOptions({ output: { toneMapping: 'aces' } } as any)).toThrow('composer.output.toneMapping')
+        expect(() => resolveComposerOptions({ output: { toneMapping: 'unsupported' } } as any)).toThrow('composer.output.toneMapping')
     })
 
     it('builds immutable fluent options equivalent to functional configuration', () => {
@@ -148,6 +150,30 @@ describe('composer controller ownership', () => {
             setSize: vi.fn(),
         } as unknown as THREE.WebGLRenderer
     }
+
+    it('keeps look overrides local and restores the renderer after live output and AO edits', () => {
+        const renderer = rendererFixture()
+        renderer.toneMapping = THREE.LinearToneMapping
+        const controller = new ComposerController(renderer, new THREE.Scene(), new THREE.PerspectiveCamera(), 320, 180)
+        const look = studioLook()
+        look.lighting.keyIntensity = 0
+        expect(studioLook().lighting.keyIntensity).toBeGreaterThan(0)
+        expect(studioLook('porcelain').composer.output?.toneMapping).toBe('neutral')
+        controller.configure({ ...look.composer, reducedEffects: false })
+        expect(renderer.toneMapping).toBe(THREE.ACESFilmicToneMapping)
+        const ao = (controller as any).managed.aoPass
+        expect(ao.gtaoMaterial.uniforms.scale.value).toBe(2.4)
+        const allocations = controller.diagnostics().allocations
+        for (const [toneMapping, expected] of [['agx', THREE.AgXToneMapping], ['neutral', THREE.NeutralToneMapping],
+            ['renderer', THREE.LinearToneMapping], ['aces', THREE.ACESFilmicToneMapping]] as const) {
+            controller.configure({ ...look.composer, reducedEffects: false, ambientOcclusion: true, output: { toneMapping } })
+            expect(renderer.toneMapping).toBe(expected)
+            expect(ao.gtaoMaterial.uniforms.scale.value).toBe(1)
+            expect(controller.diagnostics().allocations).toBe(allocations)
+        }
+        controller.destroy()
+        expect(renderer.toneMapping).toBe(THREE.LinearToneMapping)
+    })
 
     it.each([0, 2, 8])('preserves high-quality scene edges within the hardware sample limit (%i)', (maxSamples) => {
         const renderer = rendererFixture()

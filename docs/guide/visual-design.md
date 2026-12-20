@@ -16,6 +16,41 @@ visual language.
 In the right-hand scene, neutral infrastructure sets the scale, blue-green services show normal operation, and a
 single coral service calls for attention. The palette is small enough that color has a predictable meaning.
 
+## Studio lighting
+
+For small tabletop scenes, start with `studioLook()` for a graphite grid with reflections or
+`studioLook('porcelain')` for a light matte floor. Each call returns fresh props. Bind only the declarations
+you want to change. Existing scenes keep their lighting defaults.
+
+```vue
+<script setup lang="ts">
+import { Vuetrex, studioLook } from '@vuetrex/vuetrex'
+
+const look = studioLook('porcelain')
+look.lighting.keyAzimuth = -35
+</script>
+
+<template>
+  <Vuetrex width="100%" height="480px">
+    <vx-lighting v-bind="look.lighting" />
+    <vx-environment v-bind="look.environment" />
+    <vx-floor v-bind="look.floor" />
+    <vx-composer v-bind="look.composer" />
+    <vx-camera fit="content" :direction="[0.45, 0.55, 1]" />
+    <vx-box :size="1.5" :height="1.5" :bevel="0.09"
+      :material="{ color: '#ca4d2b', roughness: 0.32 }" />
+  </Vuetrex>
+</template>
+```
+
+Set the key angle for the shadow, then rotate the environment in radians until reflections describe the
+surface. The softbox strips give metal something bright to reflect. Small bevels catch edge highlights.
+Adjust ambient occlusion radius to match the size of your objects.
+
+Both looks use high quality and screen-space ambient occlusion. The graphite mirror also renders a reflected
+view. To reduce GPU cost, set `look.floor.reflection = 0` and `look.composer.quality = 'balanced'`.
+Use Workshop 4 to compare tone curves and check the final brightness distribution.
+
 ## Layer by luminance
 
 Keep environmental geometry darker, softer, or less saturated than live data. Reserve the brightest values, emissive

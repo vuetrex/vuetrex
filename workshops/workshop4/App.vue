@@ -1,114 +1,217 @@
 <template>
-  <main :style="{ colorScheme: dark ? 'dark' : 'light', background: dark ? '#181d24' : '#f3f4f6', color: dark ? '#e8edf3' : '#202630' }">
+  <main>
     <header>
-      <a href="/">← Workshops</a> <strong>Workshop 4 · Postprocessing lab</strong>
-      <label><input v-model="dark" type="checkbox" /> Dark mode</label>
-      <button v-for="target in ['scene', ...objects.map(o => o.id)]" :key="target" :aria-pressed="focused === target" @click="focus(target)">{{ target === 'scene' ? 'Overview' : target }}</button>
-      <button @click="reset">Reset composer</button>
+      <a href="/" aria-label="Back to workshops">←</a>
+      <h1>Light Lab</h1>
+      <small>WORKSHOP 04</small>
+      <div class="tabs">
+        <button v-for="name in finishes" :key="name" :aria-pressed="finish === name" @click="load(name)">{{ name }}</button>
+      </div>
+      <button class="compare" :aria-pressed="compare" @click="compare = !compare">{{ compare ? 'Show edits' : 'Original lighting' }}</button>
+      <button @click="load(finish); samples = specimens()">Reset</button>
     </header>
-    <div class="layout">
-      <section aria-label="Composition preview">
-        <Vuetrex :key="String(dark)" width="100%" height="70vh" :settings="settings" :scheme="dark ? 'dark' : 'light'" @ready="stage = $event">
-          <vx-composer v-bind="applied" />
-          <vx-camera fit="content" :direction="[0.25, 0.6, 1]" :padding="0.8" />
-          <vx-lighting :key-intensity="2.7" :fill-intensity="0.7" shadow-quality="high" />
-          <vx-environment preset="studio" :intensity="0.6" />
-          <vx-floor :color="dark ? 0x181d24 : 0x37393c" finish="matte" :grid="false" :captions="false" />
-          <vx-group :placement="at(0, 0, 0)">
-            <vx-box :size="8" :depth="6.8" :height="0.25" :material="{ color: dark ? '#394452' : '#d1d7df', roughness: 0.8, metalness: 0.08 }" />
-          </vx-group>
-          <vx-group :placement="at(0, 1.65, 2.1)">
-            <vx-display-wall id="wall" shape="curved" :radius="5" :arc="85" :height="2.6" :thickness="0.12" :bezel="0.05"
-              :frame-color="dark ? 0x586574 : 0x475362" :surface="{ background: dark ? '#26394c' : '#bdd2e2' }"
-              :screen-style="{ brightness: 0.8, effects: { bloom: 'exclude' } }" />
-          </vx-group>
-          <vx-group v-for="object in objects" :key="object.id" :placement="at(object.x, 0.25, object.z)">
-            <component :is="object.shape" :id="object.id" :size="1.5" :height="object.height" :material="object.material" :effects="object.effects" @click="focus(object.id)" />
-          </vx-group>
+    <section aria-label="Composition preview">
+      <div class="view" ref="preview">
+        <Vuetrex width="100%" height="100%" :settings="settings" :scheme="dark ? 'dark' : 'light'" @ready="stage = $event">
+          <vx-composer v-bind="compare ? original.composer : applied" />
+          <vx-camera fit="content" :direction="direction" :padding="0.16" />
+          <vx-lighting v-bind="compare ? original.lighting : rig.lighting" />
+          <vx-environment v-bind="compare ? original.environment : rig.environment" />
+          <vx-floor v-bind="compare ? original.floor : floor" />
+          <Specimens :samples="samples" :dark="dark" :platform="platform" @focus="focus" />
         </Vuetrex>
-        <p>Click a shape to focus; Overview restores the full scene. Matte box in front, metal and emissive cylinders behind.</p>
-        <p role="status">{{ error || 'Changes apply immediately. Invalid combinations keep the last valid preview.' }}</p>
-        <details><summary>Effective composer values (quality may cap pixel ratio)</summary><pre>{{ effective }}</pre></details>
-        <details><summary>Per-object materials and effects</summary>
-          <fieldset v-for="object in objects" :key="object.id"><legend>{{ object.id }}</legend>
-            <Fields v-model="object.material" /><Fields v-model="object.effects" />
-          </fieldset>
+        <span v-if="compare" class="badge">Original lighting</span>
+      </div>
+      <nav aria-label="Camera focus">
+        <small>FOCUS</small>
+        <button v-for="item in views" :key="item.id" :aria-pressed="focused === item.id" @click="focus(item.id)">{{ item.label }}</button>
+      </nav>
+    </section>
+    <aside aria-label="Light Lab controls">
+      <details @toggle="metering = ($event.target as HTMLDetailsElement).open">
+        <summary>Levels</summary>
+        <Levels v-if="metering && stage && preview" :stage="stage" :preview="preview" />
+      </details>
+      <p v-if="error" role="alert">{{ error }}</p>
+      <p v-if="compare">Showing the original Workshop 4 settings. Switch to your edits to tune the light.</p>
+      <fieldset :disabled="compare">
+        <details open>
+          <summary>Lighting</summary>
+          <label v-for="s in sliders" :key="s.key">{{ s.label }}
+            <input type="range" :min="s.min" :max="s.max" :step="s.step" v-model.number="rig.lighting[s.key]" />
+            <output>{{ rig.lighting[s.key].toFixed(s.step === 1 ? 0 : 2) }}{{ s.unit }}</output>
+          </label>
+          <label>Light cards <select v-model="rig.environment.preset"><option value="softbox">Softbox</option><option value="studio">Studio</option></select></label>
+          <label>Environment <input v-model.number="rig.environment.intensity" type="range" min="0" max="2" step=".01" />
+            <output>{{ rig.environment.intensity.toFixed(2) }}</output></label>
+          <label>Rotation <input v-model.number="rig.environment.rotation" type="range" min="-3.14" max="3.14" step=".01" />
+            <output>{{ Math.round(rig.environment.rotation * 180 / Math.PI) }}°</output></label>
+          <div class="colors">
+            <label v-for="key in (['keyColor', 'fillColor'] as const)" :key="key">{{ key === 'keyColor' ? 'Key' : 'Fill' }}
+              <input type="color" :value="'#' + rig.lighting[key].toString(16).padStart(6, '0')"
+                @input="rig.lighting[key] = parseInt(($event.target as HTMLInputElement).value.slice(1), 16)" />
+            </label>
+          </div>
         </details>
-      </section>
-      <aside aria-label="Postprocessing controls">
-        <fieldset><legend>Composer</legend>
-          <label>preset <select v-model="preset"><option v-for="p in presets" :key="p">{{ p }}</option></select></label>
+        <details open>
+          <summary>Output</summary>
+          <label>Tone mapping
+            <select v-model="output.toneMapping">
+              <option value="renderer">Renderer</option><option value="aces">ACES Filmic</option>
+              <option value="agx">AgX</option><option value="neutral">Neutral</option>
+            </select>
+          </label>
+          <label>Exposure <input v-model.number="output.exposure" type="range" min=".1" max="3" step=".01" />
+            <output>{{ output.exposure.toFixed(2) }}</output></label>
+        </details>
+        <details open>
+          <summary>Shadows &amp; floor</summary>
+          <label>Shadows <select v-model="rig.lighting.shadowQuality"><option v-for="q in ['off', 'low', 'medium', 'high']" :key="q">{{ q }}</option></select></label>
+          <label>Softness <input type="range" v-model.number="rig.lighting.shadowRadius" min="0" max="18" step=".5" /><output>{{ rig.lighting.shadowRadius }}</output></label>
+          <label>Depth bias <input type="number" :value="rig.lighting.shadowBias" min="-1" max="1" step=".00005" required @change="setBias" /></label>
+          <label>Raised platform <input type="checkbox" v-model="platform" /></label>
+          <label>Surface <select v-model="rig.floor.finish" @change="onSurfaceChange"><option>matte</option><option>mirror</option></select></label>
+          <label v-if="rig.floor.finish === 'mirror'">Reflection <input type="range" v-model.number="rig.floor.reflection" min="0" max="1" step=".01" /><output>{{ rig.floor.reflection.toFixed(2) }}</output></label>
+          <label>Grid <input type="checkbox" v-model="rig.floor.grid" /></label>
+        </details>
+        <details>
+          <summary>Composer</summary>
+          <label>Preset <select v-model="preset" @change="resetComposer()"><option v-for="p in presets" :key="p">{{ p }}</option></select></label>
           <Fields v-model="general" />
-          <p>Preset changes reset output and effect overrides. “Preset” inherits; “On” uses defaults; “Custom” exposes every value.</p>
-        </fieldset>
-        <fieldset><legend>Output</legend><Fields v-model="output" /></fieldset>
-        <fieldset v-for="(effect, name) in effects" :key="name"><legend>{{ name }}</legend>
-          <label>State <select v-model="effect.mode"><option v-for="m in ['preset', 'off', 'on', 'custom']" :key="m">{{ m }}</option></select></label>
-          <Fields v-if="effect.mode === 'custom'" v-model="effect.values" />
-        </fieldset>
-      </aside>
-    </div>
+          <button @click="resetComposer()">Reset composer</button>
+          <div v-for="(effect, name) in effects" :key="name" class="effect">
+            <label>{{ name }} <select v-model="effect.mode"><option v-for="m in ['preset', 'off', 'on', 'custom']" :key="m">{{ m }}</option></select></label>
+            <Fields v-if="effect.mode === 'custom'" v-model="effect.values" />
+          </div>
+        </details>
+        <details>
+          <summary>Materials</summary>
+          <div v-for="sample in samples" :key="sample.id" class="effect">
+            <strong>{{ sample.label }}</strong>
+            <Fields v-model="sample.material" /><Fields v-model="sample.effects" />
+          </div>
+        </details>
+      </fieldset>
+      <details><summary>Scene settings</summary><pre>{{ configuration }}</pre></details>
+    </aside>
   </main>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue'
-import { Quaternion, Vector3 } from 'three'
-import { Vuetrex, composer, type VxComposerOptions, type VxComposerPreset, type VxStage } from '@/lib-components'
-import { resolveComposerOptions } from '@/lib-components/scene/composer.js'
+import { computed, ref, shallowRef, watchEffect } from 'vue'
+import { Color } from 'three'
+import { Vuetrex, composer, resolveComposerOptions, studioLook, type VxComposerOptions, type VxComposerPreset, type VxStage, type VxToneMapping } from '@/lib-components'
 import Fields from './Fields.vue'
+import Levels from './Levels.vue'
+import Specimens from './Specimens.vue'
+
+const finishes = ['graphite', 'porcelain'] as const
+type Finish = typeof finishes[number]
+function workshopLook(name: Finish) {
+  const look = studioLook(name)
+  if (name === 'porcelain') {
+    Object.assign(look.lighting, {
+      keyIntensity: 2.25, fillIntensity: 0.57, keyAzimuth: -25, keyElevation: 68,
+      shadowRadius: 6, shadowBias: -0.00055,
+    })
+    look.environment.rotation = -1.07
+    look.environment.intensity = 0.54
+    look.floor.finish = 'mirror'
+    look.floor.reflection = 0.4
+  }
+  return look
+}
+const finish = ref<Finish>('porcelain')
+const dark = computed(() => finish.value === 'graphite')
+const compare = ref(false)
+const rig = ref(workshopLook(finish.value))
+const floor = computed(() => ({ ...rig.value.floor, reflection: rig.value.floor.finish === 'mirror' ? rig.value.floor.reflection : 0 }))
+const overview = [0.44, 0.52, 1] as const
+const direction = shallowRef<readonly [number, number, number]>(overview)
+const platform = ref(finish.value === 'porcelain')
+const settings = { backgroundColor: 0xf3f4f6, floorGrid: false, floorMirror: false, floorCaptions: false, shadows: true }
+const focused = ref('scene')
+const preview = shallowRef<HTMLElement>()
+const metering = ref(false)
+const stage = shallowRef<VxStage>()
+watchEffect(() => {
+  const scene = stage.value?.getScene()
+  if (scene && scene.background instanceof Color) scene.background.setHex(dark.value ? 0x181d24 : 0xf3f4f6)
+})
+function focus(id: string) {
+  focused.value = id
+  // A close-up uses a different camera heading. Reapply the authored view.
+  if (id === 'scene') direction.value = [...overview]
+  else stage.value?.sendCameraTo(id)
+}
+const sliders = [
+  { label: 'Key light', key: 'keyIntensity', min: 0, max: 9, step: 0.01, unit: '' },
+  { label: 'Fill light', key: 'fillIntensity', min: 0, max: 4, step: 0.01, unit: '' },
+  { label: 'Azimuth', key: 'keyAzimuth', min: -180, max: 180, step: 1, unit: '°' },
+  { label: 'Elevation', key: 'keyElevation', min: 5, max: 90, step: 1, unit: '°' },
+] as const
+
+function specimens() {
+  return [
+    { id: 'metal-cylinder', label: 'Aluminium', shape: 'vx-cylinder', x: -2.26, z: 0.08, height: 1.89, material: { color: '#c2cad1', roughness: 0.29, metalness: 0.94, emissive: '#000000', emissiveIntensity: 0 }, effects: { bloom: 'exclude' as const, bloomGain: 1 } },
+    { id: 'box', label: 'Ceramic', shape: 'vx-box', x: 0, z: 0.76, height: 1.68, material: { color: '#ca4d2b', roughness: 0.34, metalness: 0, emissive: '#000000', emissiveIntensity: 0 }, effects: { bloom: 'auto' as const, bloomGain: 1 } },
+    { id: 'glow-cylinder', label: 'Emitter', shape: 'vx-cylinder', x: 2.26, z: 0.08, height: 1.29, material: { color: '#009974', roughness: 0.26, metalness: 0.19, emissive: '#008760', emissiveIntensity: 0.21 }, effects: { bloom: 'include' as const, bloomGain: 1 } },
+  ]
+}
+const samples = ref(specimens())
+const views = [{ id: 'scene', label: 'Overview' }, ...samples.value.map(({ id, label }) => ({ id, label }))]
+const original = computed(() => ({
+  composer: { preset: 'studio', quality: 'high', maxPixelRatio: 2 } as const,
+  lighting: { keyIntensity: 2.7, fillIntensity: 0.7, shadowQuality: 'high' } as const,
+  environment: { preset: 'studio', intensity: 0.6 } as const,
+  floor: { color: dark.value ? 0x181d24 : 0x37393c, finish: 'matte' } as const,
+}))
 
 const presets: VxComposerPreset[] = ['technical', 'studio', 'luminous', 'editorial']
 const preset = ref<VxComposerPreset>('studio')
-const dark = ref(false)
-const focused = ref('scene')
-// Stage settings are construction-only; theme changes recreate the scene.
-watch(dark, () => { focused.value = 'scene' })
-let stage: VxStage | undefined
-function focus(id: string) { focused.value = id; stage?.sendCameraTo(id) }
-const at = (x: number, y: number, z: number) => ({ position: new Vector3(x, y, z), orientation: new Quaternion(), scale: new Vector3(1, 1, 1) })
-const settings = computed(() => ({ backgroundColor: dark.value ? 0x181d24 : 0xf3f4f6, floorGrid: false, floorMirror: false, floorCaptions: false, shadows: true }))
-const objects = ref([
-  { id: 'box', shape: 'vx-box', x: 0, z: 1.4, height: 1.4, material: { color: '#e85000', roughness: 0.82, metalness: 0, emissive: '#000000', emissiveIntensity: 0 }, effects: { bloom: 'auto', bloomGain: 1 } },
-  { id: 'metal-cylinder', shape: 'vx-cylinder', x: -1.8, z: -0.9, height: 1.9, material: { color: '#b7c9e0', roughness: 0.18, metalness: 0.95, emissive: '#000000', emissiveIntensity: 0 }, effects: { bloom: 'exclude', bloomGain: 1 } },
-  { id: 'glow-cylinder', shape: 'vx-cylinder', x: 1.8, z: -0.9, height: 1.65, material: { color: '#00866f', roughness: 0.35, metalness: 0.2, emissive: '#007052', emissiveIntensity: 1.1 }, effects: { bloom: 'include', bloomGain: 1 } },
-])
 const general = ref<Record<string, any>>({})
-const output = ref<Record<string, any>>({})
+const output = ref<{ exposure: number; toneMapping: VxToneMapping }>({ exposure: 1, toneMapping: 'renderer' })
 const defaults = {
   bloom: { mode: 'selected', strength: 0.3, radius: 0.3, threshold: 0 },
-  ambientOcclusion: { intensity: 0.2, radius: 0.25 }, grading: { contrast: 1, saturation: 1 },
+  ambientOcclusion: { intensity: 0.2, radius: 0.25, power: 1 }, grading: { contrast: 1, saturation: 1 },
   vignette: { strength: 0.1, offset: 0.8 },
 }
 const effects = ref<Record<string, { mode: string; values: Record<string, any> }>>({})
-function reset() {
-  const resolved = resolveComposerOptions({ preset: preset.value })!
+function resetComposer(options: VxComposerOptions = { preset: preset.value }) {
+  const resolved = resolveComposerOptions(options)!
+  preset.value = resolved.preset
   general.value = { enabled: true, quality: 'high', maxPixelRatio: 2, reducedEffects: 'system', protectAnnotations: false, antialias: 'auto' }
   output.value = { ...resolved.output }
-  effects.value = Object.fromEntries(Object.entries(defaults).map(([key, values]) => [key, { mode: 'preset', values: { ...values, ...(typeof resolved[key as keyof typeof resolved] === 'object' ? resolved[key as keyof typeof resolved] as object : {}) } }]))
+  effects.value = Object.fromEntries(Object.entries(defaults).map(([key, values]) => {
+    const name = key as keyof typeof defaults
+    return [key, { mode: options[name] ? 'custom' : 'preset', values: { ...values, ...resolved[name] } }]
+  }))
 }
-watch(preset, reset)
-reset()
+function onSurfaceChange() {
+  if (rig.value.floor.finish === 'mirror' && !rig.value.floor.reflection) rig.value.floor.reflection = 0.4
+}
+function setBias(event: Event) {
+  const input = event.target as HTMLInputElement
+  if (input.reportValidity()) rig.value.lighting.shadowBias = input.valueAsNumber
+  else input.value = String(rig.value.lighting.shadowBias)
+}
+function load(name: Finish) {
+  finish.value = name
+  compare.value = false
+  platform.value = name === 'porcelain'
+  rig.value = workshopLook(name)
+  resetComposer(rig.value.composer)
+}
+resetComposer(rig.value.composer)
 const applied = shallowRef<VxComposerOptions>({ preset: 'studio' })
 const error = ref('')
-watch([general, output, effects, preset], () => {
+watchEffect(() => {
   const options: VxComposerOptions = { preset: preset.value, ...general.value, output: output.value,
     ...Object.fromEntries(Object.entries(effects.value).map(([key, effect]) => [key, effect.mode === 'preset' ? undefined : effect.mode === 'off' ? false : effect.mode === 'on' ? true : { ...effect.values }])),
   }
   try { applied.value = composer(options).build(); error.value = '' } catch (e) { error.value = String(e) }
-}, { deep: true, immediate: true })
-const effective = computed(() => JSON.stringify(resolveComposerOptions(applied.value), null, 2))
+})
+const configuration = computed(() => JSON.stringify(compare.value ? original.value : { ...rig.value, floor: floor.value, composer: applied.value }, null, 2))
 </script>
 
-<style scoped>
-main { min-height: 100vh; padding: 1rem; font: 14px system-ui, sans-serif; }
-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
-a { color: inherit; }
-.layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 1rem; margin-top: 1rem; }
-aside { max-height: 88vh; overflow: auto; }
-fieldset { margin: 0 0 0.7rem; }
-:deep(label) { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0.35rem 0; }
-:deep(input:not([type=checkbox])), :deep(select) { width: 135px; box-sizing: border-box; }
-p { font-size: 12px; } pre { overflow: auto; } button[aria-pressed=true] { font-weight: bold; }
-@media (max-width: 800px) { .layout { grid-template-columns: 1fr; } aside { max-height: none; } }
-</style>
+<style scoped src="./lab.css"></style>

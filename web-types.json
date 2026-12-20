@@ -2629,6 +2629,20 @@
                 "file": "dist_types/src/lib-components/root-api.d.ts",
                 "offset": 11816
               }
+            },
+            {
+              "name": "bevel",
+              "description": "Edge radius in local units. Zero makes the edges sharp.",
+              "default": "0.02",
+              "required": false,
+              "value": {
+                "kind": "expression",
+                "type": "number"
+              },
+              "source": {
+                "file": "dist_types/src/lib-components/root-api.d.ts",
+                "offset": 13101
+              }
             }
           ],
           "events": [
@@ -4143,7 +4157,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/scene/composer-api.d.ts",
-                "offset": 1208
+                "offset": 1292
               }
             },
             {
@@ -4155,7 +4169,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/scene/composer-api.d.ts",
-                "offset": 1247
+                "offset": 1331
               }
             },
             {
@@ -4167,7 +4181,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/scene/composer-api.d.ts",
-                "offset": 1277
+                "offset": 1361
               }
             },
             {
@@ -4179,7 +4193,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/scene/composer-api.d.ts",
-                "offset": 1299
+                "offset": 1383
               }
             },
             {
@@ -4191,7 +4205,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/scene/composer-api.d.ts",
-                "offset": 1331
+                "offset": 1415
               }
             },
             {
@@ -4203,7 +4217,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/scene/composer-api.d.ts",
-                "offset": 1358
+                "offset": 1442
               }
             },
             {
@@ -4211,11 +4225,11 @@
               "required": false,
               "value": {
                 "kind": "expression",
-                "type": "Readonly<{ exposure?: number }>"
+                "type": "Readonly<{ exposure?: number; toneMapping?: VxToneMapping }>"
               },
               "source": {
                 "file": "dist_types/src/lib-components/scene/composer-api.d.ts",
-                "offset": 1398
+                "offset": 1482
               }
             },
             {
@@ -4227,7 +4241,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/scene/composer-api.d.ts",
-                "offset": 1443
+                "offset": 1556
               }
             },
             {
@@ -4239,7 +4253,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/scene/composer-api.d.ts",
-                "offset": 1486
+                "offset": 1599
               }
             },
             {
@@ -4251,7 +4265,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/scene/composer-api.d.ts",
-                "offset": 1551
+                "offset": 1664
               }
             },
             {
@@ -4263,7 +4277,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/scene/composer-api.d.ts",
-                "offset": 1598
+                "offset": 1711
               }
             },
             {
@@ -4275,7 +4289,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/scene/composer-api.d.ts",
-                "offset": 1742
+                "offset": 1855
               }
             },
             {
@@ -4287,7 +4301,7 @@
               },
               "source": {
                 "file": "dist_types/src/lib-components/scene/composer-api.d.ts",
-                "offset": 1775
+                "offset": 1888
               }
             }
           ]

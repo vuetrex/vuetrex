@@ -8,7 +8,7 @@ import { createStudioEnvironment } from './studio.js'
 import type { VxComposerOptions } from './composer.js'
 import type { VxCameraMotion } from '../three/cameraController.js'
 
-export interface VxEnvironmentProps { preset?: 'studio'; texture?: Texture; enabled?: boolean; intensity?: number; rotation?: number }
+export interface VxEnvironmentProps { preset?: 'studio' | 'softbox'; texture?: Texture; enabled?: boolean; intensity?: number; rotation?: number }
 export interface VxCameraProps {
     direction?: readonly [number, number, number]
     fit?: 'content'
@@ -72,6 +72,7 @@ abstract class SceneDeclaration extends StageDeclaration {
 
 export class EnvironmentDeclaration extends SceneDeclaration {
     private studio?: Texture
+    private generatedPreset?: VxEnvironmentProps['preset']
     constructor(stage: VuetrexStage) {
         super(stage, 'vx-environment', { preset: 'studio', texture: undefined, enabled: true, intensity: 0.55, rotation: 0 })
     }
@@ -81,12 +82,18 @@ export class EnvironmentDeclaration extends SceneDeclaration {
         return () => { scene.environment = prior; scene.environmentIntensity = intensity; scene.environmentRotation.copy(rotation) }
     }
     protected apply(): void {
-        if (this.state.preset !== 'studio') throw new Error('vx-environment supports the studio preset or a supplied texture')
+        const preset = this.state.preset
+        if (preset !== 'studio' && preset !== 'softbox') throw new Error('vx-environment supports the studio preset, softbox or a supplied texture')
         const borrowed = toRaw(this.state.texture)
         if (borrowed !== undefined && !(borrowed instanceof Texture)) throw new TypeError('vx-environment.texture must be a Three.js Texture')
         if (this.state.intensity < 0) throw new RangeError('Environment intensity cannot be negative')
         const scene = this.stage.getScene()
-        if (this.state.enabled && !borrowed) this.studio ??= createStudioEnvironment()
+        if (this.state.enabled && !borrowed && (!this.studio || preset !== this.generatedPreset)) {
+            const next = createStudioEnvironment(preset)
+            this.studio?.dispose()
+            this.studio = next
+            this.generatedPreset = preset
+        }
         scene.environment = this.state.enabled ? borrowed ?? this.studio! : null
         if (borrowed && this.studio) { this.studio.dispose(); this.studio = undefined }
         scene.environmentIntensity = this.state.intensity
@@ -144,7 +151,7 @@ export class FloorDeclaration extends SceneDeclaration {
 
 export class LightingDeclaration extends SceneDeclaration {
     constructor(stage: VuetrexStage) {
-        super(stage, 'vx-lighting', { ...lightingDefaults })
+        super(stage, 'vx-lighting', lightingDefaults(stage.settings))
     }
     protected capture(): () => void {
         const prior = this.stage.captureLightingStyle()

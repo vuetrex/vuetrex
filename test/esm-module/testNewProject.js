@@ -16,10 +16,11 @@ try {
     await mkdir(join(projectRoot, 'src'), { recursive: true })
     await mkdir(join(projectRoot, 'node_modules', '@vuetrex'), { recursive: true })
 
-    const packed = JSON.parse(execFileSync('npm', ['pack', '--ignore-scripts', '--json', '--cache', join(projectRoot, 'npm-cache'), '--pack-destination', projectRoot], { cwd: repositoryRoot, encoding: 'utf8' }))[0]
+    const tarball = join(projectRoot, 'vuetrex.tgz')
+    execFileSync('pnpm', ['pack', '--config.ignore-scripts=true', '--out', tarball], { cwd: repositoryRoot })
     const packageRoot = join(projectRoot, 'node_modules', '@vuetrex', 'vuetrex')
     await mkdir(packageRoot, { recursive: true })
-    execFileSync('tar', ['-xzf', join(projectRoot, packed.filename), '--strip-components=1', '-C', packageRoot])
+    execFileSync('tar', ['-xzf', tarball, '--strip-components=1', '-C', packageRoot])
     const manifest = JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8'))
     assert.equal(manifest.name, '@vuetrex/vuetrex')
     // Runtime dependencies must remain imports rather than being embedded in the package.
@@ -80,8 +81,14 @@ try {
     ].join('\n'))
 
     await writeFile(join(projectRoot, 'consumer.ts'), [
-        "import { particles, composer, Vuetrex, VxStylesheet, VxStyleSheet, defineVxStyleSheet, finishes, useCanvasTexture, GroupNode, Row, Stack, Ring, Layer, Panel, Spacer, MeshNode, Box, Cylinder, Wedge, InstanceNode, GeometryNode, gridLayout, type VuetrexProps, type VuetrexEvents, type VxSettings, type VxMaterialBinding, type VxEnvironmentProps, type VxCameraProps, type VxFloorProps, type VxSceneError, type ConnectorHandle, type ConnectorPortDeclarationRecord, type ConnectorHostProps, type VxGroupProps, type VxRingProps, type VxPanelProps, type VxMeshProps, type VxInstanceProps, type VxGeometryProps, type Layout } from '@vuetrex/vuetrex'",
+        "import { particles, composer, studioLook, type VxBoxProps, type VxToneMapping, Vuetrex, VxStylesheet, VxStyleSheet, defineVxStyleSheet, finishes, useCanvasTexture, GroupNode, Row, Stack, Ring, Layer, Panel, Spacer, MeshNode, Box, Cylinder, Wedge, InstanceNode, GeometryNode, gridLayout, type VuetrexProps, type VuetrexEvents, type VxSettings, type VxMaterialBinding, type VxEnvironmentProps, type VxCameraProps, type VxFloorProps, type VxSceneError, type ConnectorHandle, type ConnectorPortDeclarationRecord, type ConnectorHostProps, type VxGroupProps, type VxRingProps, type VxPanelProps, type VxMeshProps, type VxInstanceProps, type VxGeometryProps, type Layout } from '@vuetrex/vuetrex'",
         "import { Pass } from 'three/examples/jsm/postprocessing/Pass.js'",
+        "const look = studioLook('porcelain')",
+        "const curve: VxToneMapping = 'agx'",
+        "look.lighting.keyAzimuth = -45",
+        "composer({ ...look.composer, output: { toneMapping: curve }, ambientOcclusion: { power: 1.5 } })",
+        "const box = { bevel: 0.04 } satisfies VxBoxProps",
+        "void box",
         "const postprocessing = composer().bloom({ strength: 0.4 }).grading().pass('custom', () => new Pass(), 'display').build()",
         "// @ts-expect-error fluent chains retain option types",
         "composer().bloom().grading({ contrast: 'invalid' })",

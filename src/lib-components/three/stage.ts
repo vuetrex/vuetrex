@@ -234,6 +234,10 @@ function floorSurfaceOpacity(settings: VxSettings): number {
     return THREE.MathUtils.clamp(settings.mirrorOpacity ?? 0.55, 0, 1)
 }
 
+function usesGroundMirror(settings: VxSettings): boolean {
+    return settings.floorMirror !== false && floorSurfaceOpacity(settings) < 0.999
+}
+
 function reflectionTextureExtent(cssPixels: number, pixelRatio: number, maxTextureSize: number): number {
     return Math.min(maxTextureSize, Math.max(1, Math.round(cssPixels * pixelRatio * 2)))
 }
@@ -454,6 +458,13 @@ export class VuetrexStage extends Scene implements VxStage {
         Object.assign(this.settings, { floorMirror: next.finish === 'mirror', floorColor: next.color,
             mirrorOpacity: 1 - next.reflection, floorGrid: next.grid, floorCaptions: next.captions,
             floorFadeStart: next.fadeStart, floorFadeEnd: next.fadeEnd })
+        // The canvas carries opacity, grid and captions. Keep the render target
+        // while adjusting them unless the change actually enables/disables reflection.
+        if ((this.floorSurface || this.groundMirror) && !!this.groundMirror === usesGroundMirror(this.settings)
+            && before.color === next.color && before.fadeStart === next.fadeStart && before.fadeEnd === next.fadeEnd) {
+            this.caps.updateFn()
+            return
+        }
         this.disposeStageSurfaces()
         this.createFloor(this.scene)
     }
@@ -546,8 +557,7 @@ export class VuetrexStage extends Scene implements VxStage {
 
     createGroundMirror(scene: THREE.Scene, floorTexture: THREE.Texture): THREEx.Reflector | undefined {
         this.groundMirror = undefined
-        const floorOpacity = floorSurfaceOpacity(this.settings)
-        if (this.settings.floorMirror === false || floorOpacity >= 0.999) return
+        if (!usesGroundMirror(this.settings)) return
 
         const pixelRatio = this.renderer.getPixelRatio()
         const maxTextureSize = Math.max(1, this.renderer.capabilities.maxTextureSize)

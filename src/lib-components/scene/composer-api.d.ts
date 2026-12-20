@@ -3,6 +3,7 @@ import type { Pass } from 'three/examples/jsm/postprocessing/Pass.js'
 
 export type VxComposerPreset = 'technical' | 'studio' | 'luminous' | 'editorial'
 export type VxComposerQuality = 'low' | 'balanced' | 'high'
+export type VxToneMapping = 'renderer' | 'aces' | 'agx' | 'neutral'
 export type VxAntialias = 'auto' | 'off' | 'fxaa'
 export type VxBloomMode = 'luminance' | 'selected'
 export type VxEffectOption<T> = false | true | Readonly<Partial<T>>
@@ -14,7 +15,7 @@ export interface VxBloomOptions {
     threshold: number
 }
 
-export interface VxAmbientOcclusionOptions { intensity: number; radius: number }
+export interface VxAmbientOcclusionOptions { intensity: number; radius: number; power?: number }
 export interface VxGradingOptions { contrast: number; saturation: number }
 export interface VxVignetteOptions { strength: number; offset: number }
 /** A factory creates a fresh composer-owned pass for each pipeline realization. */
@@ -32,7 +33,7 @@ export interface VxComposerOptions {
     quality?: VxComposerQuality
     maxPixelRatio?: number
     reducedEffects?: boolean | 'system'
-    output?: Readonly<{ exposure?: number }>
+    output?: Readonly<{ exposure?: number; toneMapping?: VxToneMapping }>
     bloom?: VxEffectOption<VxBloomOptions>
     ambientOcclusion?: VxEffectOption<VxAmbientOcclusionOptions>
     grading?: VxEffectOption<VxGradingOptions>
@@ -54,7 +55,7 @@ export interface VxResolvedComposerOptions {
     readonly quality: VxComposerQuality
     readonly maxPixelRatio: number
     readonly reducedEffects: boolean | 'system'
-    readonly output: Readonly<{ exposure: number }>
+    readonly output: Readonly<{ exposure: number; toneMapping: VxToneMapping }>
     readonly bloom: false | Readonly<VxBloomOptions>
     readonly ambientOcclusion: false | Readonly<VxAmbientOcclusionOptions>
     readonly grading: false | Readonly<VxGradingOptions>

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { h, nextTick } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
-import { LiveLighting } from '@/lib-components/three/lighting/LiveLighting.js'
+import { LiveLighting, lightingDefaults } from '@/lib-components/three/lighting/LiveLighting.js'
 import { LightingDeclaration } from '@/lib-components/scene/declarations.js'
 import { VuetrexStage } from '@/lib-components/three/stage.js'
 import Scene from '@/lib-components/three/scene.js'
@@ -23,7 +23,7 @@ describe('live lighting', () => {
         const external = new THREE.DirectionalLight(0xff0000, 3)
         const environment = new THREE.Texture()
         scene.add(external); scene.environment = environment
-        expect(rig.capture()).toEqual({ keyIntensity: 5.5, fillIntensity: 2, shadowQuality: 'medium' })
+        expect(rig.capture()).toEqual({ ...lightingDefaults(), keyIntensity: 5.5, fillIntensity: 2, shadowQuality: 'medium' })
         expect(rig.key.shadow.mapSize.x).toBe(512)
         expect(rig.key.shadow.blurSamples).toBe(16)
         rig.apply({ keyIntensity: 0, fillIntensity: 4, shadowQuality: 'high' })
@@ -34,6 +34,34 @@ describe('live lighting', () => {
         rig.dispose(); rig.dispose()
         expect(scene.children).toEqual([external])
         expect(scene.environment).toBe(environment)
+    })
+
+    it('moves and tints the rig in place and restores stage colors when props disappear', async () => {
+        const { stage, rig } = fixture()
+        const settings = { lightColor1: 0x887766, lightColor2: 0xffffee }
+        Object.assign(stage, { settings })
+        const root = new HostRoot(), render = createRendererForStage(stage)
+        const initial = rig.capture()
+        const target = new THREE.WebGLRenderTarget(512, 512)
+        rig.key.shadow.map = target
+        expect(rig.key.position.distanceTo(new THREE.Vector3(-7, 15, 13))).toBeLessThan(1e-12)
+        render(h('vx-lighting', { 'key-azimuth': '90', 'key-elevation': '0', 'shadow-radius': 4,
+            'shadow-bias': -0.0004, keyColor: 0xff8800, fillColor: 0x0055ff }), root)
+        await nextTick()
+        expect(rig.key.position.x).toBeCloseTo(Math.hypot(7, 15, 13))
+        expect(rig.key.position.y).toBeCloseTo(0)
+        expect(rig.key.color.getHex()).toBe(0xff8800)
+        expect(rig.fill.color.getHex()).toBe(0x0055ff)
+        expect(rig.key.shadow.radius).toBe(4)
+        expect(rig.key.shadow.bias).toBe(-0.0004)
+        render(h('vx-lighting'), root)
+        await nextTick()
+        expect(rig.capture()).toEqual(lightingDefaults(settings))
+        expect(rig.key.shadow.map).toBe(target)
+        render(null, root)
+        await nextTick()
+        expect(rig.capture()).toEqual(initial)
+        rig.dispose()
     })
 
     it('disposes both shadow targets on resize, disable, and teardown, but retains them on intensity changes', () => {
@@ -97,17 +125,17 @@ describe('live lighting', () => {
         const root = new HostRoot(), render = createRendererForStage(stage)
         render(h('vx-lighting', { 'key-intensity': '0', 'fill-intensity': '1', 'shadow-quality': 'high' }), root)
         await nextTick()
-        expect(rig.capture()).toEqual({ keyIntensity: 0, fillIntensity: 1, shadowQuality: 'high' })
+        expect(rig.capture()).toEqual({ ...lightingDefaults(), keyIntensity: 0, fillIntensity: 1, shadowQuality: 'high' })
         const competing = new LightingDeclaration(stage)
         competing.parent.value = root
         expect(() => competing.syncWithThree()).toThrow('Only one vx-lighting')
         render(h('vx-lighting', { keyIntensity: 4, fillIntensity: 5, shadowQuality: 'off' }), root)
         await nextTick()
-        expect(rig.capture()).toEqual({ keyIntensity: 4, fillIntensity: 5, shadowQuality: 'off' })
+        expect(rig.capture()).toEqual({ ...lightingDefaults(), keyIntensity: 4, fillIntensity: 5, shadowQuality: 'off' })
         render(h('vx-lighting'), root); await nextTick()
-        expect(rig.capture()).toEqual({ keyIntensity: 5.5, fillIntensity: 2, shadowQuality: 'medium' })
+        expect(rig.capture()).toEqual({ ...lightingDefaults(), keyIntensity: 5.5, fillIntensity: 2, shadowQuality: 'medium' })
         render(null, root); await nextTick()
-        expect(rig.capture()).toEqual({ keyIntensity: 7, fillIntensity: 3, shadowQuality: 'low' })
+        expect(rig.capture()).toEqual({ ...lightingDefaults(), keyIntensity: 7, fillIntensity: 3, shadowQuality: 'low' })
         competing.syncWithThree(); await nextTick(); competing.onRemoved()
         rig.dispose()
     })
@@ -124,6 +152,10 @@ describe('live lighting', () => {
         }
         for (const value of ['ultra', 'toString', null, undefined]) {
             expect(() => rig.apply({ shadowQuality: value as any })).toThrow('shadowQuality')
+        }
+        for (const invalid of [{ keyElevation: 91 }, { keyAzimuth: NaN }, { keyColor: 0x1000000 },
+            { fillColor: 1.5 }, { shadowRadius: -1 }, { shadowBias: Infinity }]) {
+            expect(() => rig.apply({ keyIntensity: 1, ...invalid })).toThrow(RangeError)
         }
         expect(rig.capture().keyIntensity).toBe(5.5)
         expect(() => node.setStateValue('unknown', 1)).toThrow('Unknown')

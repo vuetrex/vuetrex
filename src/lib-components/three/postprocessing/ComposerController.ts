@@ -225,7 +225,9 @@ export class ComposerController {
         }
         if (pipeline.aoPass && options.ambientOcclusion !== false) {
             pipeline.aoPass.blendIntensity = options.ambientOcclusion.intensity
-            pipeline.aoPass.updateGtaoMaterial({ radius: options.ambientOcclusion.radius })
+            pipeline.aoPass.updateGtaoMaterial({
+                radius: options.ambientOcclusion.radius, scale: options.ambientOcclusion.power ?? 1,
+            })
         }
         if (pipeline.gradePass) {
             pipeline.gradePass.uniforms.contrast.value = options.grading === false ? 1 : options.grading.contrast
@@ -287,7 +289,11 @@ export class ComposerController {
 
     private applyRenderer(options: VxResolvedComposerOptions): void {
         this.renderer.outputColorSpace = THREE.SRGBColorSpace
-        this.renderer.toneMapping = this.original.toneMapping
+        // OutputPass observes renderer changes and selects the matching shader on the next frame.
+        this.renderer.toneMapping = {
+            renderer: this.original.toneMapping, aces: THREE.ACESFilmicToneMapping,
+            agx: THREE.AgXToneMapping, neutral: THREE.NeutralToneMapping,
+        }[options.output.toneMapping]
         this.renderer.toneMappingExposure = options.output.exposure
     }
 
