@@ -16,10 +16,11 @@ try {
     await mkdir(join(projectRoot, 'src'), { recursive: true })
     await mkdir(join(projectRoot, 'node_modules', '@vuetrex'), { recursive: true })
 
-    const packed = JSON.parse(execFileSync('npm', ['pack', '--ignore-scripts', '--json', '--cache', join(projectRoot, 'npm-cache'), '--pack-destination', projectRoot], { cwd: repositoryRoot, encoding: 'utf8' }))[0]
+    const tarball = join(projectRoot, 'vuetrex.tgz')
+    execFileSync('pnpm', ['pack', '--config.ignore-scripts=true', '--out', tarball], { cwd: repositoryRoot })
     const packageRoot = join(projectRoot, 'node_modules', '@vuetrex', 'vuetrex')
     await mkdir(packageRoot, { recursive: true })
-    execFileSync('tar', ['-xzf', join(projectRoot, packed.filename), '--strip-components=1', '-C', packageRoot])
+    execFileSync('tar', ['-xzf', tarball, '--strip-components=1', '-C', packageRoot])
     const manifest = JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8'))
     assert.equal(manifest.name, '@vuetrex/vuetrex')
     // Runtime dependencies must remain imports rather than being embedded in the package.
