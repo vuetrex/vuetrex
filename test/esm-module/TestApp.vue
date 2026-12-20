@@ -41,7 +41,7 @@
 </template>
 
 <script>
-import { VxStyleSheet, defineVxStyleSheet, finishes, Vuetrex, defineGeometryOutputs, geo, inspectGeometry, particles, resolveMaterial } from '@exceeder/vuetrex';
+import { VxStyleSheet, defineVxStyleSheet, finishes, Vuetrex, defineGeometryOutputs, geo, inspectGeometry, particles, resolveMaterial } from '@vuetrex/vuetrex';
 import { elements } from './CustomBrick.js';
 import { getCurrentInstance } from 'vue';
 export default {

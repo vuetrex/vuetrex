@@ -4,7 +4,7 @@ import {
   Vuetrex,
   connectors,
   type ConnectorPort,
-} from '@exceeder/vuetrex'
+} from '@vuetrex/vuetrex'
 
 interface PortPair {
   label: string

@@ -302,7 +302,7 @@ node registry.
 ### One edge
 
 ```ts
-import { connectors } from '@exceeder/vuetrex'
+import { connectors } from '@vuetrex/vuetrex'
 
 const dependencies = connectors
   .edge('gateway', 'orders', { key: 'gateway-orders' })
@@ -352,7 +352,7 @@ key.
 ### Fluent particle flow on resolved routes
 
 ```ts
-import { connectors, particles } from '@exceeder/vuetrex'
+import { connectors, particles } from '@vuetrex/vuetrex'
 
 const traffic = connectors
   .edges(dependencies, {
@@ -383,7 +383,7 @@ resulting sources into a stage-owned particle program and uses the registered pa
 ### Authored geometry for markers or the full route
 
 ```ts
-import { connectors, defineGeometry, geo } from '@exceeder/vuetrex'
+import { connectors, defineGeometry, geo } from '@vuetrex/vuetrex'
 
 const diamond = geo.box({ width: 0.12, height: 0.12, depth: 0.12 })
   .transform({ rotate: [0, Math.PI / 4, Math.PI / 4] })
@@ -422,7 +422,7 @@ This replaces a `<vx-connector v-for>` expansion with one keyed graph owner with
 ### Reusable connector modules
 
 ```ts
-import { connectors, defineConnectors } from '@exceeder/vuetrex'
+import { connectors, defineConnectors } from '@vuetrex/vuetrex'
 
 export const serviceTraffic = defineConnectors<{
   edges: readonly Dependency[]

@@ -24,14 +24,15 @@ Vuetrex lets a Vue template be the scene description.
 
 ## Install the library
 
-Vuetrex requires Node 24 or newer and Vue 3.
+Use Node.js 24 or newer. In a Vue application, install Vuetrex and its three required peers. Keep any existing versions that satisfy these ranges.
 
 ```sh
-pnpm add @exceeder/vuetrex
+pnpm add @vuetrex/vuetrex 'vue@^3.5.42' 'three@^0.186.0' 'gsap@^3.15.0'
+# or
+npm install @vuetrex/vuetrex 'vue@^3.5.42' 'three@^0.186.0' 'gsap@^3.15.0'
 ```
 
-The package has peer dependencies on `vue`, `three`, `gsap`, and `troika-three-text`. A normal package-manager install
-will resolve them; applications with strict peer dependency settings can add them explicitly.
+Vuetrex installs `troika-three-text` automatically. For TypeScript, add matching Three.js declarations with `pnpm add -D @types/three@^0.186.0`.
 
 ## Tell Vue which tags are scene elements
 
@@ -42,7 +43,7 @@ does not try to resolve each tag as a normal Vue component:
 // vite.config.ts
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import { isVuetrexElement } from '@exceeder/vuetrex/compiler'
+import { isVuetrexElement } from '@vuetrex/vuetrex/compiler'
 
 export default defineConfig({
   plugins: [
@@ -65,7 +66,7 @@ to declare tag names once for both compilation and runtime registration.
 
 ## Type-check scene elements
 
-Importing `Vuetrex` from `@exceeder/vuetrex` makes the built-in scene tags available to
+Importing `Vuetrex` from `@vuetrex/vuetrex` makes the built-in scene tags available to
 `vue-tsc` throughout the TypeScript project. Keep the Vite configuration above for rendering.
 Enable `"vueCompilerOptions": { "strictTemplates": true }` at the top level of your app's
 TypeScript configuration to catch unknown tags and misspelled props such as `:heigth`.

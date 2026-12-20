@@ -9,7 +9,7 @@ import { carPose, createCityBlock, roadLength, trafficParameters } from '../../d
 import CityBlockScene from '../../docs/examples/src/CityBlockScene.vue'
 
 // Test the example against current source; the documentation build tests the package artifact.
-vi.mock('@exceeder/vuetrex', async () => ({
+vi.mock('@vuetrex/vuetrex', async () => ({
   ...await import('@/lib-components/geometry/index.js'),
   Vuetrex: { template: '<div><slot /></div>' },
 }))

@@ -1,69 +1,72 @@
-# Vuetrex [![beta](https://img.shields.io/npm/v/@exceeder/vuetrex)](https://www.npmjs.com/package/@exceeder/vuetrex)
+# Vuetrex [![npm version](https://img.shields.io/npm/v/@vuetrex/vuetrex)](https://www.npmjs.com/package/@vuetrex/vuetrex)
 
-WebGL animated diagram visualizations in 3D for Vue 3.x
- 
-This project uses [Vue Custom Renderer API](https://v3.vuejs.org/api/global-api.html#createrenderer) and [Three.js](https://threejs.org/)
-    
-Vuetrex is currently in beta; minor interface changes may still occur before 1.0.
+Build reactive Three.js scenes with Vue components. Use `v-for` to turn application data into geometry and Vue event handlers to update the scene.
 
-## Development
+Vuetrex is in beta. The API may change before 1.0.
 
-1.  `pnpm dev` for development
-2.  `pnpm build` to rebuild the library
+## Install
 
-## Usage Example
+Use Node.js 24 or newer. In a Vue application, install Vuetrex and its three required peers. Keep any existing versions that satisfy these ranges.
 
-### ES Module Browser build
-For an example using in-browser ES6 modules, see the [tests](test/iife).
-
-### Using in Vue Project
-Use [Vite](https://vite.dev/) to set up your project with Vue 3.
-
-Vuetrex supports Vue 3.5+ and Three.js 0.183+.
-
-#### Setup
-Install ThreeJS and Vuetrex:
 ```sh
-npm install three @exceeder/vuetrex
+pnpm add @vuetrex/vuetrex 'vue@^3.5.42' 'three@^0.186.0' 'gsap@^3.15.0'
+# or
+npm install @vuetrex/vuetrex 'vue@^3.5.42' 'three@^0.186.0' 'gsap@^3.15.0'
 ```
 
-#### Usage
-In the script section of your .vue component:
+Vuetrex installs `troika-three-text` automatically. For TypeScript, add matching Three.js declarations with `pnpm add -D @types/three@^0.186.0`.
+
+## Configure Vite
+
+Add the scene element predicate to your existing Vue plugin in `vite.config.ts` so Vue passes `vx-*` tags to the Vuetrex renderer.
+
 ```ts
-import { Vuetrex } from '@exceeder/vuetrex';
-...
-components: {
-  Vuetrex
-}
+import { defineConfig } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import { isVuetrexElement } from '@vuetrex/vuetrex/compiler'
+
+export default defineConfig({
+  plugins: [vue({
+    template: { compilerOptions: { isCustomElement: isVuetrexElement } },
+  })],
+})
 ```
 
-Vue template example with reactive features fully supported:
+## Build a reactive scene
+
+Paste this into `App.vue`. Click the gateway to toggle its status colour.
+
 ```vue
+<script setup>
+import { ref } from 'vue'
+import { Vuetrex } from '@vuetrex/vuetrex'
+
+const healthy = ref(true)
+</script>
+
 <template>
- <Vuetrex>
-    <vx-layer>
-      <vx-row v-if="items.length > 0">
-        <vx-box v-for="(el,i) in items" :key="i" :name="'a'+el"/>
-      </vx-row>
-      <vx-row>
-        <vx-box name="b1" size="2"/>
-        <vx-box name="b2"/>
-      </vx-row>
-      <vx-row>
-        <vx-box name="c1"/>
-        <vx-cylinder name="c2" @click="cylinderClick"/>
-      </vx-row>
-      <vx-row>
-        <vx-box name="d1" size="4"/>
-      </vx-row>
-    </vx-layer>
- </Vuetrex>
+  <Vuetrex height="300px">
+    <vx-box
+      id="gateway"
+      text="gateway"
+      :size="1.2"
+      :height="0.45"
+      :material="{ color: healthy ? 0x168568 : 0xc34332 }"
+      @click="healthy = !healthy"
+    />
+  </Vuetrex>
 </template>
 ```
-### Support and Resources
 
-Examples and explanations are in [Documentation](docs/README.md).
+Continue with the [scene guide](docs/guide/index.md), [examples](docs/examples/index.md) or [API reference](docs/api/index.md).
 
-Rendering example:
+## Develop locally
 
-![image](/screenshot.png)
+Use the pnpm version pinned in `package.json`. From the repository root, run
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open [workshops](http://127.0.0.1:5173/) or [documentation](http://127.0.0.1:5174/docs/). Run `pnpm build` before `pnpm test:esm-project` to verify the packed library in a consumer project.

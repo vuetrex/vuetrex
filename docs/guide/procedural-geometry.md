@@ -18,7 +18,7 @@ follow [Build recursive cubes and pipes](/guide/recursive-cubes).
 ```vue
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Vuetrex, geo } from '@exceeder/vuetrex'
+import { Vuetrex, geo } from '@vuetrex/vuetrex'
 
 const spacing = ref(1.2)
 const graph = geo.distribute(geo.box({ width: 0.5, height: 0.5, depth: 0.5 }), {
@@ -268,7 +268,7 @@ items or adding a color range does not change their existing position or scale v
 `defineGeometry()` creates a typed, parametrized graph factory:
 
 ```ts
-import { defineGeometry, geo } from '@exceeder/vuetrex'
+import { defineGeometry, geo } from '@vuetrex/vuetrex'
 
 export const bolt = defineGeometry<{
   length: number

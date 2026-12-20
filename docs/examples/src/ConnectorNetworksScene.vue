@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Vuetrex, connectors, particles } from '@exceeder/vuetrex'
+import { Vuetrex, connectors, particles } from '@vuetrex/vuetrex'
 
 const bus = connectors
   .bus('gateway', ['catalog', 'orders', 'payments'], { key: 'gateway-api-bus' })

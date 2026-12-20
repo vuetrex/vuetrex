@@ -56,7 +56,7 @@ Here `from` and `to` are required on every child edge. The host collects its dir
 ```vue
 <script setup lang="ts">
 import { computed } from 'vue'
-import { connectors } from '@exceeder/vuetrex'
+import { connectors } from '@vuetrex/vuetrex'
 
 const graph = computed(() => connectors.edges(links.value, {
   keyBy: 'id',
@@ -159,7 +159,7 @@ Suppose a library supplies `GeoNode`, and a scene author creates `TransformNode`
 ```vue
 <!-- TransformNode.vue -->
 <script setup lang="ts">
-import type { Placement } from '@exceeder/vuetrex'
+import type { Placement } from '@vuetrex/vuetrex'
 import GeoNode from './GeoNode.vue'
 
 defineOptions({ inheritAttrs: false })

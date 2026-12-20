@@ -109,7 +109,7 @@ can be overridden. They allocate no GPU resources. Available finishes are `satin
 `matteCeramic`, `glazedCeramic`, and `tintedGlass` (alpha blending, not refraction).
 
 ```ts
-import { defineVxStyleSheet, finishes } from '@exceeder/vuetrex'
+import { defineVxStyleSheet, finishes } from '@vuetrex/vuetrex'
 
 const sheet = defineVxStyleSheet({
   common: {
@@ -139,7 +139,7 @@ const sheet = defineVxStyleSheet({
 
 ```vue
 <script setup lang="ts">
-import { Vuetrex, VxStylesheet } from '@exceeder/vuetrex'
+import { Vuetrex, VxStylesheet } from '@vuetrex/vuetrex'
 </script>
 
 <template>
@@ -173,7 +173,7 @@ read by the paint callback change, and disposes it after child consumers unmount
 
 ```ts
 import { computed, ref } from 'vue'
-import { finishes, useCanvasTexture } from '@exceeder/vuetrex'
+import { finishes, useCanvasTexture } from '@vuetrex/vuetrex'
 
 const stripeColor = ref('#b88357')
 const stripes = useCanvasTexture(ctx => {
@@ -203,7 +203,7 @@ panels, instances, and procedural channels. The following examples focus on inli
 Put shared appearance choices in a module such as `sceneStyles.ts`:
 
 ```ts
-import type { VxHoverProps, VxMaterialProps } from '@exceeder/vuetrex'
+import type { VxHoverProps, VxMaterialProps } from '@vuetrex/vuetrex'
 
 export const surface = Object.freeze({
   color: 0x2a5cb2,
@@ -235,7 +235,7 @@ Spread the shared descriptor into a reactive value when an object needs a local 
 ```vue
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Vuetrex, type VxMaterialProps } from '@exceeder/vuetrex'
+import { Vuetrex, type VxMaterialProps } from '@vuetrex/vuetrex'
 import { attention, surface, surfaceHover } from './sceneStyles.js'
 
 const needsAttention = ref(false)
@@ -381,7 +381,7 @@ textures you own. For example, this setup creates a small color texture after mo
 ```ts
 import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import { CanvasTexture, SRGBColorSpace } from 'three'
-import type { VxMaterialProps } from '@exceeder/vuetrex'
+import type { VxMaterialProps } from '@vuetrex/vuetrex'
 
 const texture = shallowRef<CanvasTexture | null>(null)
 
@@ -417,7 +417,7 @@ the same ownership rule. Vuetrex never disposes caller-provided textures.
 For custom integrations or debugging, the public pure resolver accepts layers in increasing priority order:
 
 ```ts
-import { resolveMaterial, type VxResolvedMaterial } from '@exceeder/vuetrex'
+import { resolveMaterial, type VxResolvedMaterial } from '@vuetrex/vuetrex'
 
 const resolved: VxResolvedMaterial = resolveMaterial(
   { color: 0x2a5cb2, roughness: 0.65 },

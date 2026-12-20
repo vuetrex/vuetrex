@@ -8,7 +8,7 @@
       "@/*": [
         "../../src/*"
       ],
-      "@exceeder/vuetrex": [
+      "@vuetrex/vuetrex": [
         "../../src/lib-components/index.ts"
       ]
     },

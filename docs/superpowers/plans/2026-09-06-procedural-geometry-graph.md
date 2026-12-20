@@ -32,7 +32,7 @@ The simplest geometry is authored as a reactive graph and passed to one render n
 ```vue
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { geo } from '@exceeder/vuetrex'
+import { geo } from '@vuetrex/vuetrex'
 
 const length = ref(3)
 const radius = ref(0.12)
@@ -53,7 +53,7 @@ const geometry = computed(() =>
 Reusable geometries are ordinary typed modules whose result can enter any larger pipeline:
 
 ```ts
-import { defineGeometry, geo } from '@exceeder/vuetrex'
+import { defineGeometry, geo } from '@vuetrex/vuetrex'
 
 export interface TwigParameters {
   length: number

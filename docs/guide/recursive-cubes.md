@@ -59,7 +59,7 @@ left, right, front, and back faces. You do not need five separately rotated pipe
 Create `src/geometry/quads.ts`:
 
 ```ts
-import { geo, type GeometrySource } from '@exceeder/vuetrex'
+import { geo, type GeometrySource } from '@vuetrex/vuetrex'
 
 function quad(size: number): GeometrySource {
   return geo.box({
@@ -304,7 +304,7 @@ import {
   defineGeometry,
   geo,
   type GeometrySource,
-} from '@exceeder/vuetrex'
+} from '@vuetrex/vuetrex'
 
 export interface QuadsParameters {
   size: number
@@ -350,7 +350,7 @@ import {
   defineGeometry,
   geo,
   type GeometrySource,
-} from '@exceeder/vuetrex'
+} from '@vuetrex/vuetrex'
 
 export interface QuadsParameters {
   size: number
@@ -440,7 +440,7 @@ Create a component such as `RecursiveQuads.vue`:
 ```vue
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Vuetrex } from '@exceeder/vuetrex'
+import { Vuetrex } from '@vuetrex/vuetrex'
 import { quads } from './geometry/quads.js'
 
 const shrink = ref(0.42)

@@ -41,7 +41,7 @@ back to the source item.
 ```vue
 <script setup lang="ts">
 import * as THREE from 'three'
-import type { InstanceEncoding, VxMouseEvent } from '@exceeder/vuetrex'
+import type { InstanceEncoding, VxMouseEvent } from '@vuetrex/vuetrex'
 
 interface Pod {
   id: string

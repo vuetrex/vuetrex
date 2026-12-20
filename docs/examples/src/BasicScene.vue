@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Vuetrex } from '@exceeder/vuetrex'
+import { Vuetrex } from '@vuetrex/vuetrex'
 
 </script>
 

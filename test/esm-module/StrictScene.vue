@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Vuetrex, geo, particles } from '@exceeder/vuetrex'
+import { Vuetrex, geo, particles } from '@vuetrex/vuetrex'
 
 const lots = [{ id: 'lot-a' }]
 const building = geo.box()

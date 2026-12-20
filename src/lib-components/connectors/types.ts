@@ -8,7 +8,7 @@ import {
     type GraphParameterValues,
 } from '@/lib-components/graph/parameters.js'
 
-export const CONNECTOR_GRAPH_NODE = Symbol.for('@exceeder/vuetrex/connector-node')
+export const CONNECTOR_GRAPH_NODE = Symbol.for('@vuetrex/vuetrex/connector-node')
 export const CONNECTOR_PARAMETER = GRAPH_PARAMETER
 
 export type ConnectorVector3Tuple = readonly [number, number, number]

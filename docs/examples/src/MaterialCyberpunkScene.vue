@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { DoubleSide } from 'three'
-import { Vuetrex, defineVxStyleSheet, defineGeometry, geo, finishes, useCanvasTexture } from '@exceeder/vuetrex'
+import { Vuetrex, defineVxStyleSheet, defineGeometry, geo, finishes, useCanvasTexture } from '@vuetrex/vuetrex'
 
 // — Controls and palettes —
 const palettes = {

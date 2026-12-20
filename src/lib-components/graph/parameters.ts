@@ -1,7 +1,7 @@
 import { unref } from 'vue'
 
 /** One immutable parameter token understood by every authored graph domain. */
-export const GRAPH_PARAMETER = Symbol.for('@exceeder/vuetrex/graph-parameter')
+export const GRAPH_PARAMETER = Symbol.for('@vuetrex/vuetrex/graph-parameter')
 
 export interface GraphParameter<Value = unknown> {
     readonly [GRAPH_PARAMETER]: true

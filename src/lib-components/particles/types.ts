@@ -1,7 +1,7 @@
 import type * as THREE from 'three'
 import { GRAPH_PARAMETER, type GraphParameter, type GraphParameterValues } from '@/lib-components/graph/parameters.js'
 
-export const PARTICLE_GRAPH_NODE = Symbol.for('@exceeder/vuetrex/particle-node')
+export const PARTICLE_GRAPH_NODE = Symbol.for('@vuetrex/vuetrex/particle-node')
 export const PARTICLE_PARAMETER = GRAPH_PARAMETER
 
 export type ParticleVector3Tuple = readonly [number, number, number]

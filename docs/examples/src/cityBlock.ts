@@ -1,4 +1,4 @@
-import { geo, type GeometrySource } from '@exceeder/vuetrex'
+import { geo, type GeometrySource } from '@vuetrex/vuetrex'
 
 // X/Z describe the map; Y is height. The whole model starts at Y = 0.
 const halfWidth = 3.35

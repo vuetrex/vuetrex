@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Vuetrex, connectors, particles } from '@exceeder/vuetrex'
+import { Vuetrex, connectors, particles } from '@vuetrex/vuetrex'
 
 const flowing = ref(true)
 const links = [

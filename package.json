@@ -1,5 +1,5 @@
 {
-  "name": "@exceeder/vuetrex",
+  "name": "@vuetrex/vuetrex",
   "type": "module",
   "version": "0.7.0",
   "description": "WebGL animated diagram visualizations in 3D for Vue 3",
@@ -48,7 +48,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/exceeder/vuetrex.git"
+    "url": "git+https://github.com/vuetrex/vuetrex.git"
   },
   "keywords": [
     "vue",
@@ -60,9 +60,9 @@
   "author": "Alex Pakka",
   "license": "Apache-2.0",
   "bugs": {
-    "url": "https://github.com/exceeder/vuetrex/issues"
+    "url": "https://github.com/vuetrex/vuetrex/issues"
   },
-  "homepage": "https://github.com/exceeder/vuetrex#readme",
+  "homepage": "https://github.com/vuetrex/vuetrex#readme",
   "dependencies": {
     "troika-three-text": "^0.52.5"
   },
