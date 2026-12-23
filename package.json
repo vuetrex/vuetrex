@@ -7,7 +7,6 @@
   "module": "./dist/vuetrex.es.js",
   "sideEffects": false,
   "web-types": "./web-types.json",
-  "packageManager": "pnpm@12.4.1",
   "scripts": {
     "dev": "concurrently --kill-others --names demos,docs --prefix-colors cyan,magenta \"pnpm run dev:demos\" \"pnpm run dev:docs\"",
     "dev:demos": "vite --host 127.0.0.1 --port 5173 --strictPort --force",
@@ -96,6 +95,7 @@
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
+      "version": ">=11.0.0",
       "onFail": "error"
     }
   },

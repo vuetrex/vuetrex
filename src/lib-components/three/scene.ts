@@ -123,7 +123,7 @@ export default class Scene extends LifeCycle {
     }
 
     start() {
-        super.start();
+        if (!this.sceneDestroyed) super.start();
     }
 
     stop() {
