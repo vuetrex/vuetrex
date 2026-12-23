@@ -175,7 +175,18 @@ describe('composer controller ownership', () => {
         expect(renderer.toneMapping).toBe(THREE.LinearToneMapping)
     })
 
-    it.each([0, 2, 8])('preserves high-quality scene edges within the hardware sample limit (%i)', (maxSamples) => {
+    it('keeps balanced AO at scene resolution and bloom at half resolution after resize', () => {
+        const controller = new ComposerController(rendererFixture(), new THREE.Scene(), new THREE.PerspectiveCamera(), 320, 180)
+        controller.configure({ quality: 'balanced', ambientOcclusion: true, bloom: true, reducedEffects: false })
+        controller.resize(640, 360, 2)
+        const { aoPass, bloomComposer } = (controller as any).managed
+        expect(aoPass.normalRenderTarget).toMatchObject({ width: 960, height: 540 })
+        expect(aoPass.gtaoRenderTarget).toMatchObject({ width: 960, height: 540 })
+        expect(bloomComposer.renderTarget1).toMatchObject({ width: 480, height: 270 })
+        controller.destroy()
+    })
+
+    it.each([0, 2, 8])('preserves balanced and high-quality scene edges within the hardware sample limit (%i)', (maxSamples) => {
         const renderer = rendererFixture()
         Object.assign(renderer, { capabilities: { maxSamples } })
         const controller = new ComposerController(renderer, new THREE.Scene(), new THREE.PerspectiveCamera(), 320, 180)
@@ -188,6 +199,10 @@ describe('composer controller ownership', () => {
         expect(dispose).toHaveBeenCalledOnce()
         expect((controller as any).managed.composer.renderTarget1.samples).toBe(0)
         controller.configure({ quality: 'balanced', antialias: 'auto' })
+        const balanced = (controller as any).managed.composer
+        expect(balanced.renderTarget1.samples).toBe(Math.min(4, maxSamples))
+        expect(balanced.renderTarget2.samples).toBe(Math.min(4, maxSamples))
+        controller.configure({ quality: 'low', antialias: 'auto' })
         expect((controller as any).managed.composer.renderTarget1.samples).toBe(0)
         controller.destroy()
     })
@@ -237,6 +252,33 @@ describe('composer controller ownership', () => {
         controller.destroy(); controller.destroy()
         expect(last.dispose).toHaveBeenCalledOnce()
         expect(renderer.toneMapping).toBe(THREE.ACESFilmicToneMapping)
+    })
+
+    it('marks the canvas once after startup framing and composer loading settle', () => {
+        const canvas = document.createElement('canvas')
+        const scene = Object.assign(Object.create(Scene.prototype) as Scene, {
+            renderer: Object.assign(rendererFixture(), { domElement: canvas, render: vi.fn() }),
+            startTime: 0, cameraTransitionDuration: 200, lifecycle: { timer: { current: 0 } },
+        })
+        const state = scene as any
+        state.startupFrames = 0
+        scene.render()
+        scene.render()
+        expect(canvas.dataset.vxReady).toBeUndefined()
+        state.lifecycle.timer.current = 200
+        scene.render()
+        state.composerLoading = Promise.resolve()
+        scene.render()
+        expect(canvas.dataset.vxReady).toBeUndefined()
+        state.composerLoading = undefined
+        state.composerController = { render: vi.fn() }
+        scene.render()
+        expect(canvas.dataset.vxReady).toBeUndefined()
+        scene.render()
+        expect(canvas.dataset.vxReady).toBe('true')
+        state.startTime = 200
+        scene.render()
+        expect(canvas.dataset.vxReady).toBe('true')
     })
 
     it('loads the backend only on demand, applies the latest options, and cancels late setup', async () => {

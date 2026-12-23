@@ -5,6 +5,30 @@ description: Turn changing application data into reusable 3D Vue components.
 
 # Live data and components
 
+Pick a node and pause the incoming load. Fail the selected node. Its six bars turn orange
+as the remaining five take its requests. The total stays constant until you resume.
+Recover the node to redistribute the traffic again.
+
+<LiveExample name="Visuals" title="An operations floor · six edge nodes" />
+
+The blue cover marks the selection. Each lit bar represents roughly one sixth of a node's
+100 requests per second capacity. The menu gives the exact rate. These are simulated readings,
+so no network connection is needed.
+
+## Distribute load
+
+`incoming` generates a rate for each node. One optional ID, `offline`, is enough to
+represent a single failure. The example computes a new snapshot from those two inputs.
+
+<<< ../examples/src/Visuals.vue#snapshot{ts}
+
+Integer division can leave a few requests over. The first available nodes share the remainder
+one request at a time. The timer skips hidden tabs and the component clears it on unmount.
+With reduced motion the example waits for **Resume**.
+
+Use `Visuals.vue` as `src/App.vue` and place `Equipment.vue` beside it in a [configured project](/guide/).
+Then [rearrange the same devices](/guide/layouts) or [connect them](/guide/connections-and-focus).
+
 ## The problem: the scene becomes one large template
 
 A `v-for` is enough for five boxes. It becomes hard to reason about when every service needs a platform, a label,
@@ -13,7 +37,11 @@ component.
 
 ## First, keep the source data ordinary
 
+For a real feed, the following excerpts use a panel with individual pods. The event source
+belongs to the application. Subscribe on mount and close it on unmount.
+
 ```ts
+import { ref } from 'vue'
 interface Service {
   id: string
   status: 'healthy' | 'degraded'
@@ -34,15 +62,23 @@ plain refs all work because the scene starts as a Vue render tree.
 
 ## Give one service a visual vocabulary
 
+The panel takes one service. In a larger application, share the type with your data module.
+
 ```vue
 <!-- ServiceNode.vue -->
 <script setup lang="ts">
-defineProps<{ service: Service }>()
+defineProps<{
+  service: {
+    id: string
+    status: 'healthy' | 'degraded'
+    pods: Array<{ id: string, ready: boolean }>
+  }
+}>()
 </script>
 
 <template>
   <vx-panel
-    :name="service.id" :id="service.id"
+    :id="service.id"
     :size="1.5"
     :depth="0.9"
     :lines="[service.id, service.status]"
@@ -97,25 +133,27 @@ state. Their rendered `vx-*` children are handled by the Vuetrex renderer instea
 
 ## Preserve identity across snapshots
 
-Streaming systems often replace the entire array on each snapshot. Vue's `:key` and Vuetrex's `name` solve different
+Streaming systems often replace the entire array on each snapshot. Vue's `:key` and Vuetrex's `id` solve different
 parts of identity:
 
 | Value | Purpose |
 |---|---|
 | `:key="service.id"` | Lets Vue retain the component while arrays change |
-| `:name="service.id"` | Lets cameras and connectors address the scene node |
+| `:id="service.id"` | Lets cameras and connectors address the scene node |
+| `name` | Optional, unique readable name for a node |
+| `text` | Visible caption on a mesh |
 
-Use domain IDs for both. Array indexes make focus and animation jump to the wrong resource after insertion or sorting.
+Use domain IDs for both `key` and `id`. Array indexes make focus and animation jump to the wrong resource after insertion or sorting.
 
 Imagine the next snapshot inserts `checkout` before `orders`:
 
-| Snapshot | Services in array order | Node named `orders` |
+| Snapshot | Services in array order | Node with ID `orders` |
 |---|---|---|
 | Before | `gateway`, `orders` | Second item, healthy |
 | After | `gateway`, `checkout`, `orders` | Third item, degraded |
 
 With `:key="service.id"`, Vue updates the existing `orders` component even though its array position changes. Its
-`:name="service.id"` still lets a camera or connector target `orders`. The new `checkout` node is the only new identity.
+`:id="service.id"` still lets a camera or connector target `orders`. The new `checkout` node is the only new identity.
 
 ## Keep state transitions declarative
 

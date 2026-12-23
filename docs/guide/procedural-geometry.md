@@ -6,6 +6,25 @@ outline: deep
 
 # Procedural geometry
 
+Grow a rosette from a single leaf. Move **Blade length** and watch the tips reach outward.
+Change **Leaves** to see the spiral fill in.
+
+<LiveExample name="BotanicalScene" title="Golden-angle spiral · one leaf shape" />
+
+The lesson uses two kinds of change. The length slider sends `:parameters="{ blade: [1, length, 1] }"`
+to the same graph. The leaf count changes the collection, so Vue computes a new graph.
+Each leaf turns through another golden angle, `Math.PI * (3 - Math.sqrt(5))` radians.
+
+::: details How the leaf and spiral are built
+<<< ../examples/src/BotanicalScene.vue#rosette{ts}
+:::
+
+Use `BotanicalScene.vue` as `src/App.vue` in a [configured project](/guide/). If the slider
+has no effect in your version, check that the parameter name matches `geo.param('blade', …)`.
+For a branching pattern, try [recursive geometry](/guide/recursive-cubes).
+
+## From one shape to many
+
 Procedural geometry describes a model as an immutable graph. Vue owns the parameters, Vuetrex evaluates the graph,
 and one `<vx-geometry>` node realizes its records as Three.js lines and instance batches.
 

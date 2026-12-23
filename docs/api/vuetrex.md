@@ -42,7 +42,7 @@ function onReady(stage: VxStage) {
 | `stopped` | `boolean` | `false` | Pause rendering and stage animations. Changes take effect reactively. |
 | `sheets` | `readonly VxStyleSheetDefinition[]` | `—` | Ordered style definitions for this scene. Overrides sheets inherited from a `vx-stylesheet` provider; changes apply reactively. |
 | `scheme` | `VxColorScheme` | `—` | Color scheme for this scene. Overrides the scheme inherited from a `vx-stylesheet` provider; `system` follows the browser preference. |
-| `camera` | `VxCameraView` | `"scene"` | Node name/ID, "scene" for automatic fitting, or { orbit } for an explicit initial pose. Applied before ready; reactive changes replace camera animation. |
+| `camera` | `VxCameraView` | `"scene"` | Node name/ID, "scene" for automatic fitting, or { orbit, duration?, ease? }. The initial orbit applies before ready. Duration in seconds animates subsequent orbit changes. |
 | `items` | `unknown[]` | `[]` | Currently unused by the renderer. Supply scene content through the default slot. |
 | `elements` | `ElementRegistry` | `{}` | Custom host constructors registered for this scene. Read once at mount. |
 
@@ -110,6 +110,10 @@ for an initial-pose example and stage-owned GSAP animation.
 `@ready="onReady"` receives a `VxStage`. Emitted once after stage mounting, before the inner scene tree mounts on the next Vue tick.
 The payload provides the public stage controls; content bounds are not ready yet.
 See the [stage methods](/api/stage).
+
+For a visual handoff, style the canvas with `canvas[data-vx-ready]`. Vuetrex adds this attribute once,
+after two draws following initial sizing, camera fitting and composer loading. It also works with direct
+rendering. Later changes keep the attribute. It does not track external assets or ongoing animations.
 
 `@scene-error="onSceneError"` receives a `VxSceneError` in development and production.
 It includes the failing tag, optional node ID/property, phase, message, correction, and original cause.

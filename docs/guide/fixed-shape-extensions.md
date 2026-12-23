@@ -5,6 +5,8 @@ description: Build a custom fixed mesh through the supported package entry point
 
 # Fixed-shape extensions
 
+Try the [interactive pitched roof](/guide/roof) for a complete implementation and Vite configuration.
+
 Use `MeshNode` for a fixed shape with one mesh and one standard material. Compose
 multiple visual parts with Vue components and groups; use the geometry graph for
 repeated, data-driven geometry.

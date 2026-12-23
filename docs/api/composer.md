@@ -7,7 +7,7 @@ outline: deep
 # Composer API
 
 These APIs are implemented and exported by `@vuetrex/vuetrex`. Start with the
-[composer guide](/guide/composer) for a complete scene. [Contributor design notes](/design/composer-and-visual-styles)
+[composer guide](/guide/composer) for a complete scene. [Contributor design notes](https://github.com/vuetrex/vuetrex/blob/develop/docs/design/composer-and-visual-styles.md)
 contain future ideas rather than additional supported options.
 
 ## Configuration
@@ -112,12 +112,12 @@ an independently protected annotation. The caller owns mask texture disposal. Se
 | Quality | Pixel-ratio cap | Bloom / AO auxiliary resolution | Other policy |
 | --- | --- | --- | --- |
 | `low` | `1` | Half-resolution bloom | AO disabled with a reported fallback |
-| `balanced` | `1.5` | Half resolution | Default budget |
+| `balanced` | `1.5` | Half-resolution bloom, full-resolution AO | Automatic AA enables up to four offscreen MSAA samples, limited by the renderer |
 | `high` | `2` | Full resolution | Automatic AA enables up to four offscreen MSAA samples, limited by the renderer |
 
 The effective pixel ratio also respects `maxPixelRatio` and device pixel ratio. To permit ratio `2`, request both
 `quality="high"` and `:max-pixel-ratio="2"`; quality alone does not raise the default requested limit of `1.5`.
-`auto` enables FXAA and, at high quality, offscreen MSAA. `fxaa` enables FXAA without MSAA. `off` disables both.
+`auto` enables FXAA and, at balanced or high quality, offscreen MSAA. `fxaa` enables FXAA without MSAA. `off` disables both.
 
 `reducedEffects: 'system'` follows `prefers-reduced-motion`; `true` forces reduction and `false` opts out. Reduction
 disables bloom and vignette, retaining other configured effects and AA. Enabled custom passes still run; applications
@@ -188,4 +188,4 @@ target bytes, supported features, fallback reasons, allocation/update counters, 
 
 The built-in composer has no depth-of-field, LUT, tone-mapping selector, or outline option. The output pass follows
 the renderer's existing tone-mapping policy. Custom passes can extend the pipeline without making those effects
-built-in APIs. Contributor proposals are tracked separately in [design notes](/design/composer-and-visual-styles).
+built-in APIs. Contributor proposals are tracked separately in [design notes](https://github.com/vuetrex/vuetrex/blob/develop/docs/design/composer-and-visual-styles.md).

@@ -28,6 +28,44 @@ function fixture() {
 }
 
 describe('camera controller', () => {
+    it('applies the first view immediately and redirects a shortest-arc transition from its current pose', () => {
+        const f = fixture()
+        const stage = Object.assign(Object.create(VuetrexStage.prototype) as VuetrexStage, { camera: f.camera })
+        const options = { duration: 1, ease: 'none' }
+        const initial = { ...f.pose(), azimuth: 350 }
+        stage.setCamera({ orbit: initial, ...options })
+        expect(f.pose()).toEqual(initial)
+        expect(f.callbacks.size).toBe(0)
+        stage.setCamera({ orbit: { target: [2, 4, 6], height: 5, radius: 12, azimuth: 10 }, ...options })
+        f.tick(500)
+        expect(f.pose()).toEqual({ target: [1, 2, 3], height: 7, radius: 18, azimuth: 360 })
+        stage.setCamera({ orbit: initial, ...options })
+        expect(f.callbacks.size).toBe(1)
+        f.tick(500)
+        expect(f.pose().target).toEqual([0.5, 1, 1.5])
+        f.tick(500)
+        expect(f.pose()).toEqual(initial)
+        expect(f.callbacks.size).toBe(0)
+        f.camera.dispose()
+    })
+    it('cancels on interaction and respects reduced motion and zero duration', () => {
+        const f = fixture()
+        const start = f.pose()
+        const end = { ...start, radius: 10 }
+        f.camera.orbit(start).orbit(end, { duration: 1 })
+        f.camera.interrupt()
+        expect(f.callbacks.size).toBe(0)
+        f.setReducedMotion(true)
+        f.camera.orbit(end, { duration: 1 })
+        expect(f.pose()).toEqual(end)
+        f.setReducedMotion(false)
+        f.camera.orbit(start)
+        expect(f.pose()).toEqual(start)
+        expect(() => f.camera.orbit(end, { duration: -1 })).toThrow()
+        f.camera.orbit(end, { duration: 1 })
+        f.camera.dispose()
+        expect(f.callbacks.size).toBe(0)
+    })
     it('keeps the initial pose and sweeps one degree per second with yoyo', () => {
         const f = fixture()
         f.camera.orbit(f.pose()).timeline({ repeat: -1, yoyo: true })

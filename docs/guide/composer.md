@@ -6,6 +6,7 @@ outline: deep
 
 # Composer and image effects
 
+Start with the [lighting study](/guide/lighting) to see how the model looks before tuning effects.
 The composer controls the final rendered image. It supports bloom, ambient occlusion, grading, vignette, antialiasing,
 and protection for world annotations. These features are available now. For exact options and defaults, see the
 [composer reference](/api/composer).
@@ -130,4 +131,3 @@ The status distinguishes requested settings from the effective pipeline. You can
 changing pass topology replaces owned resources, and teardown disposes them.
 
 For immutable fluent authoring and custom effects, continue with the [composer API](/api/composer#fluent-authoring).
-Future ideas are kept separately in [contributor design notes](/design/composer-and-visual-styles).

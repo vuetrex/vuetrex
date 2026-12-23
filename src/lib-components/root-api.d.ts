@@ -38,7 +38,7 @@ export interface VuetrexProps {
     sheets?: readonly VxStyleSheetDefinition[]
     /** Color scheme for this scene. Overrides the scheme inherited from a `vx-stylesheet` provider; `system` follows the browser preference. */
     scheme?: VxColorScheme
-    /** Node name/ID, "scene" for automatic fitting, or { orbit } for an explicit initial pose. Applied before ready; reactive changes replace camera animation.
+    /** Node name/ID, "scene" for automatic fitting, or { orbit, duration?, ease? }. The initial orbit applies before ready. Duration in seconds animates subsequent orbit changes.
      * @default "scene"
      */
     camera?: VxCameraView

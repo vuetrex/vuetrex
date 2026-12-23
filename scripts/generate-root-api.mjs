@@ -212,6 +212,10 @@ for an initial-pose example and stage-owned GSAP animation.
 \`@ready="onReady"\` receives a \`VxStage\`. ${ready.description}
 See the [stage methods](/api/stage).
 
+For a visual handoff, style the canvas with \`canvas[data-vx-ready]\`. Vuetrex adds this attribute once,
+after two draws following initial sizing, camera fitting and composer loading. It also works with direct
+rendering. Later changes keep the attribute. It does not track external assets or ongoing animations.
+
 \`@scene-error="onSceneError"\` receives a \`VxSceneError\` in development and production.
 It includes the failing tag, optional node ID/property, phase, message, correction, and original cause.
 Development builds also show a dismissible error panel inside the scene. See

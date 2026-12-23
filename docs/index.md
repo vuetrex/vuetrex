@@ -1,92 +1,56 @@
 ---
-title: Welcome to Vuetrex
-description: Build reactive 3D diagrams with Vue components.
-outline: deep
+layout: page
+aside: false
+sidebar: false
+title: Reactive 3D scenes with Vue and Three.js
+description: Raise a skyline with one Vue ref. Build interactive Three.js scenes from Vue components, data and procedural geometry.
 ---
 
-# Your system changed. Did the diagram?
-
-A normal architecture diagram is already stale when a deployment scales, a service degrades, or a connection appears.
-A custom Three.js view can stay current, but then your application must manage meshes, transforms, picking, labels,
-camera framing, and a second scene lifecycle.
-
-Vuetrex takes a narrower approach: **describe the scene with Vue components and let live Vue state update it**.
-
-![A service status update flows through a keyed Vue component into the measured 3D scene. The service keeps its identity while its appearance changes.](/images/scene-from-state.svg)
-
-The service named `orders` can change status without becoming a different object. Its component keeps the same key;
-Vuetrex updates its material while layout, focus, and connections continue to refer to the same ID.
-
 <script setup>
-import Hello from './examples/src/Visuals.vue'
+import { withBase } from 'vitepress'
 </script>
 
-<Hello />
+<div class="vx-home">
+<header class="vx-intro" id="your-system-changed-did-the-diagram">
+<p class="vx-kicker">Reactive &amp; Composable Vue · Visually Sophisticated Three.js</p>
+<h1>Six buildings. <span>One Vue ref.</span></h1>
+<p>Raise the skyline. Watch the cars keep moving.</p>
+<div class="vx-start">
+<a :href="withBase('/guide/')">Build it from one box →</a>
+<a :href="withBase('/examples/')">Explore examples</a>
+</div>
+</header>
 
-The example above is driven by an ordinary array. The layout buttons change one prop; selecting a service changes the
-camera target; changing health updates its material. Vuetrex measures and resynchronizes the scene after each change.
+<LiveExample name="CityBlockScene" title="A block in motion" hero />
 
-## The smallest useful scene
+<div class="vp-doc vx-reading">
 
-```vue
-<script setup lang="ts">
-import { Vuetrex } from '@vuetrex/vuetrex'
+## How the slider works {#the-smallest-useful-scene}
 
-const services = [
-  { id: 'gateway', healthy: true },
-  { id: 'orders', healthy: false },
-  { id: 'payments', healthy: true },
-]
-</script>
+Vuetrex turns Vue components into a Three.js scene. The slider writes to one ref, `skyline`.
+Here’s the binding from `CityBlockScene.vue`.
 
-<template>
-  <Vuetrex height="420px">
-    <vx-row :gap="0.4">
-      <vx-box
-        v-for="service in services"
-        :key="service.id"
-        :name="service.id" :id="service.id"
-        :text="service.id"
-        :material="{ color: service.healthy ? 0x2a5cb2 : 0xa4322a }"
-      />
-    </vx-row>
-  </Vuetrex>
-</template>
-```
+<<< ./examples/src/CityBlockScene.vue#skyline{ts}
 
-The template is still Vue:
+Only the middle number changes. That's the vertical scale of every building.
+The street has its own geometry and the cars run on a separate clock.
+[Follow the value into the geometry recipe](/examples/city-block#_3-let-vue-supply-the-changing-values).
 
-- `v-for` creates one visual node per service.
-- `:key` preserves service identity as the array changes.
-- Bound props update geometry, labels, and materials.
-- Vuetrex containers calculate local 3D positions.
-- The `<Vuetrex>` component owns the canvas, camera, and Three.js scene.
+## From a component to a city {#grow-only-when-the-problem-grows}
 
-You do not need a scene recipe, a graph editor, or direct Three.js code to begin.
+Start with [a box and a slider](/guide/). Turn the box into a [reusable building](/guide/buildings)
+and change every roof with one edit. Give the model a light source, then design a roof
+with your own [Three.js geometry](/guide/fixed-shape-extensions).
 
-## Grow only when the problem grows
-
-Vuetrex has three useful levels. Start at the first and add the next only when it removes real complexity.
-
-| Your problem | Use |
-|---|---|
-| Show reactive objects in 3D | Vue templates and `vx-*` elements |
-| Reuse a visual idea such as a service or deployment | Normal Vue components |
-| Reuse selection, aggregation, and spatial policy | A representation recipe |
-
-A service component can contain a panel, a pod stack, and metric markers. A recipe can later decide which services to
-show and whether they belong in a row, ring, sphere, or timeline. Those responsibilities remain independent.
+The moving block above takes the next step. It batches repeated parts, so each window can share a
+shape without needing a Vue component of its own.
 
 ## Choose a path
 
-- [Explore the Scene notebook](/examples/) through small interactive worlds, starting with a moving city block.
-- [Build your first scene](/guide/) from installation to a reactive diagram.
-- [Turn domain data into Vue components](/guide/live-data) without flattening everything into meshes.
-- [Understand nested layouts](/guide/layouts) and local coordinate spaces.
-- [Add composition recipes](/guide/composability) when view policy outgrows a template.
-- [Plan for large scenes](/guide/large-scenes) with stable identities and GPU instancing.
+- **Coming from Vue?** [Build the first scene](/guide/) using `ref`, `v-model` and a bound prop.
+- **Coming from Three.js?** [Shape the light](/guide/visual-design#studio-lighting) or [write a custom mesh](/guide/fixed-shape-extensions).
+- **Working with data?** [Simulate an outage](/guide/live-data) or [pick individual instances](/guide/large-scenes).
+- **Coding with an agent?** [Start with the task index](/agents) for verified tags, recipes and checks.
 
-::: tip The core idea
-Use Vue components to describe what a thing looks like. Use layouts or recipes to describe where things belong. Keep
-stable domain IDs between them.
-:::
+</div>
+</div>

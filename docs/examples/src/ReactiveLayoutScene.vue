@@ -1,64 +1,71 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Vuetrex } from '@vuetrex/vuetrex'
+import { onBeforeUnmount, ref, shallowRef } from 'vue'
+import { Quaternion, Vector3 } from 'three'
+import {
+  depthLayout, gridLayout, horizontalLayout, ringLayout, stackLayout,
+  studioLook, Vuetrex,
+} from '@vuetrex/vuetrex'
+import Equipment from './Equipment.vue'
 
-const layout = ref<'row' | 'ring'>('row')
-const selected = ref<string>()
-const services = ref([
-  { id: 'gateway', healthy: true },
-  { id: 'orders', healthy: false },
-  { id: 'payments', healthy: true },
-])
-
-function toggleHealth(id: string) {
-  const service = services.value.find(item => item.id === id)
-  if (service) service.healthy = !service.healthy
+const look = studioLook('porcelain')
+const layouts = {
+  Row: horizontalLayout, Grid: gridLayout, Stack: stackLayout, Ring: ringLayout, Layer: depthLayout,
 }
+type Mode = keyof typeof layouts
+const mode = ref<Mode>('Grid')
+const ids = ['edge-1', 'edge-2', 'edge-3', 'edge-4', 'edge-5', 'edge-6']
+const selected = ref('edge-2')
+
+// All six units share a footprint. Compute the destination of each base.
+const sizes = ids.map(() => new Vector3(1.56, 0.73, 1.02))
+function arrange(next: Mode) {
+  return ids.map((_, i) => ({
+    position: layouts[next].place(i, sizes, 0.3),
+    orientation: new Quaternion(),
+    scale: new Vector3(1, 1, 1),
+  }))
+}
+const places = shallowRef(arrange(mode.value))
+
+let frame = 0
+function move(next: Mode) {
+  cancelAnimationFrame(frame)
+  mode.value = next
+  const from = places.value
+  const to = arrange(next)
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    places.value = to
+    return
+  }
+  const start = performance.now()
+  function step(now: number) {
+    const t = Math.min(1, Math.max(0, now - start) / 650)
+    places.value = to.map((item, i) => ({
+      ...item,
+      position: from[i].position.clone().lerp(item.position, t * t * (3 - 2 * t)),
+    }))
+    if (t < 1) frame = requestAnimationFrame(step)
+  }
+  frame = requestAnimationFrame(step)
+}
+onBeforeUnmount(() => cancelAnimationFrame(frame))
 </script>
 
 <template>
-  <div class="example-scene">
-    <div class="example-controls">
-      <button @click="layout = layout === 'row' ? 'ring' : 'row'">
-        Use {{ layout === 'row' ? 'ring' : 'row' }} layout
-      </button>
-      <button @click="toggleHealth('orders')">Toggle orders health</button>
-    </div>
-
-    <Vuetrex
-      height="340px"
-      :camera="selected || 'scene'" :settings="{ gap: 0.4 }"
-    >
-      <vx-group :layout="layout" :gap="0.4">
-        <vx-box
-          v-for="service in services"
-          :key="service.id"
-          :id="service.id"
-          :text="service.id"
-          :material="{ color: service.healthy ? 0x2a5cb2 : 0xa4322a, roughness: 0.45 }"
-          :hover="{ emissive: 0x4c7fb2, emissiveIntensity: 0.6, scale: 1.04 }"
-          @click="selected = selected === service.id ? undefined : service.id"
-        />
-      </vx-group>
-    </Vuetrex>
+  <Vuetrex height="380px">
+    <vx-camera fit="content" :direction="[0.48, 0.68, 1]" :padding="0.14" :duration="0" />
+    <vx-lighting v-bind="look.lighting" shadow-quality="medium" />
+    <vx-environment v-bind="look.environment" />
+    <vx-floor v-bind="look.floor" />
+    <vx-composer v-bind="look.composer" quality="balanced" />
+    <Equipment v-for="(id, i) in ids" :key="id" :id="id" :placement="places[i]"
+      :selected="selected === id" :load="(i + 1) / ids.length" @click="selected = id" />
+  </Vuetrex>
+  <div class="vx-controls">
+    <button v-for="(_, name) in layouts" :key="name"
+      :aria-pressed="mode === name" @click="move(name)">{{ name }}</button>
+    <select v-model="selected" aria-label="Selected node">
+      <option v-for="id in ids" :key="id">{{ id }}</option>
+    </select>
   </div>
 </template>
-
-<style scoped>
-.example-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0.7rem;
-  background: #f0f0f0;
-}
-
-button {
-  border: 1px solid #b8b8b8;
-  border-radius: 6px;
-  padding: 0.4rem 0.7rem;
-  color: #2c3e50;
-  background: #ffffff;
-  cursor: pointer;
-}
-</style>

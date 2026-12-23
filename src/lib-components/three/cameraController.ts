@@ -11,7 +11,13 @@ export interface VxCameraOrbit {
     azimuth: number
 }
 
-export type VxCameraView = string | { orbit: VxCameraOrbit }
+export type VxCameraView = string | {
+    orbit: VxCameraOrbit
+    /** Seconds for subsequent orbit changes. Defaults to immediate. */
+    duration?: number
+    /** GSAP easing name. Defaults to power2.inOut. */
+    ease?: string
+}
 export type VxCameraOrbitUpdate = Partial<Pick<VxCameraOrbit, 'height' | 'radius' | 'azimuth'>>
 export interface VxCameraTweenOptions { duration?: number; ease?: string; delay?: number }
 export interface VxCameraTimelineOptions {
@@ -217,7 +223,7 @@ export class VxCameraTimeline {
 
 /** Owns the explicit orbit and at most one camera timeline. */
 export class VxCameraController {
-    private active?: VxCameraTimeline
+    private active?: { kill(): void; pause(): void }
     private ambient?: VxAmbientCameraMotion
     private configuredMotion?: VxCameraMotion
     private orbitState?: VxCameraOrbit
@@ -226,14 +232,46 @@ export class VxCameraController {
     constructor(private readonly host: CameraHost) {}
     get isExplicit(): boolean { return this.explicit }
 
-    orbit(orbit: VxCameraOrbit): this {
+    orbit(orbit: VxCameraOrbit, { duration = 0, ease = 'power2.inOut' }: Pick<VxCameraTweenOptions, 'duration' | 'ease'> = {}): this {
         this.assertAlive()
         validate({ height: orbit.height, radius: orbit.radius, azimuth: orbit.azimuth })
         if (orbit.target.length !== 3 || !orbit.target.every(Number.isFinite)) throw new TypeError('Camera target requires three finite coordinates')
+        if (!Number.isFinite(duration) || duration < 0) throw new RangeError('Camera duration must be finite and nonnegative')
+        const end = { ...orbit, target: [...orbit.target] as [number, number, number] }
+        const animate = this.explicit && duration > 0 && !this.host.prefersReducedMotion?.()
         this.active?.kill()
+        this.active = undefined
         this.explicit = true
-        this.orbitState = { target: [...orbit.target], height: orbit.height, radius: orbit.radius, azimuth: orbit.azimuth }
-        this.host.apply(this.orbitState)
+        if (!animate) {
+            this.orbitState = end
+            this.host.apply(end)
+            return this
+        }
+
+        const start = this.orbitState ?? this.host.read()
+        const turn = ((end.azimuth - start.azimuth) % 360 + 540) % 360 - 180
+        const easing = gsap.parseEase(ease) ?? gsap.parseEase('power2.inOut')
+        const began = this.host.now()
+        const stop = this.host.onFrame(now => {
+            const progress = Math.max(0, now - began) / (duration * 1000)
+            if (progress >= 1 || this.host.prefersReducedMotion?.()) {
+                stop()
+                this.active = undefined
+                this.orbitState = end
+                this.host.apply(end)
+                return
+            }
+            const t = easing(progress)
+            const mix = (a: number, b: number) => a + (b - a) * t
+            this.orbitState = {
+                target: [mix(start.target[0], end.target[0]), mix(start.target[1], end.target[1]), mix(start.target[2], end.target[2])],
+                height: Math.max(0, mix(start.height, end.height)),
+                radius: Math.max(0.001, mix(start.radius, end.radius)),
+                azimuth: start.azimuth + turn * t,
+            }
+            this.host.apply(this.orbitState)
+        })
+        this.active = { kill: stop, pause: () => { stop(); this.active = undefined } }
         return this
     }
     timeline(options: VxCameraTimelineOptions = {}): VxCameraTimeline {

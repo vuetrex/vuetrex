@@ -2,7 +2,7 @@ import gsap from 'gsap'
 
 export default class LifeCycle {
 
-    private readonly animations: ((timer: number, tick: number) => void)[] = []
+    private animations: ((timer: number, tick: number) => void)[] = []
     private readonly tickerFn: (time: number, deltaTime: number) => void
 
     // Exposed so Scene can read timer.current for camera animation timing
@@ -42,7 +42,8 @@ export default class LifeCycle {
         this.animations.push(fn)
         return () => {
             const index = this.animations.indexOf(fn)
-            if (index >= 0) this.animations.splice(index, 1)
+            // A completed animation may unsubscribe during the frame. Keep the current iteration stable.
+            if (index >= 0) this.animations = this.animations.filter((_, i) => i !== index)
         }
     }
 

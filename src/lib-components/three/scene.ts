@@ -54,6 +54,7 @@ export default class Scene extends LifeCycle {
     private removeEventListeners: () => void = () => {};
     private resizeObserver?: ResizeObserver;
     private sceneDestroyed = false;
+    private startupFrames = 0;
 
 
     /**
@@ -210,6 +211,15 @@ export default class Scene extends LifeCycle {
     render() {
         if (this.composerController) this.composerController.render();
         else this.renderer.render(this.scene, this.renderCamera);
+
+        // The first tick can precede the queued bounds refit. Wait for another
+        // draw after initial sizing and composer setup, including direct fallback.
+        if (this.startupFrames === 2) return
+        if (this.composerLoading || (this.startTime >= 0 && this.lifecycle.timer.current < this.startTime + this.cameraTransitionDuration)) {
+            this.startupFrames = 0
+        } else if (++this.startupFrames === 2) {
+            this.renderer.domElement.dataset.vxReady = 'true'
+        }
     }
 
     setComposerStyles(options?: Readonly<VxComposerOptions>): void {
@@ -463,6 +473,7 @@ export default class Scene extends LifeCycle {
     }
 
     onWindowResize() {
+        if (this.startupFrames !== 2) this.startupFrames = 0
         let width = this.domParent.clientWidth || 1;
         let height = this.domParent.offsetHeight || 1;
         const camera = this.renderCamera;

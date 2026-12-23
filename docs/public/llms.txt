@@ -1,0 +1,40 @@
+# Vuetrex
+
+> @vuetrex/vuetrex 0.7.0 · Vue components and immutable graphs for reactive Three.js scenes.
+
+## Start here
+
+- [Vuetrex for coding agents](https://vuetrex.dev/docs/agents.html)
+- [Build your first scene](https://vuetrex.dev/docs/guide/)
+- [API index](https://vuetrex.dev/docs/api/)
+- [Scene elements](https://vuetrex.dev/docs/api/elements.html)
+- [Graph operators](https://vuetrex.dev/docs/api/graphs.html)
+- [Stage API](https://vuetrex.dev/docs/api/stage.html)
+- [Troubleshooting](https://vuetrex.dev/docs/troubleshooting.html)
+- [Migration and release notes](https://vuetrex.dev/docs/migration.html)
+- [Generated exports, template inputs and recipe files](https://vuetrex.dev/docs/api.json)
+
+## Complete examples
+
+- [Raise the skyline](https://vuetrex.dev/docs/examples/city-block.html) · [CityBlockScene.vue](https://vuetrex.dev/docs/source/CityBlockScene.vue) · [cityBlock.ts](https://vuetrex.dev/docs/source/cityBlock.ts)
+- [Shape a ceramic block](https://vuetrex.dev/docs/guide/) · [BasicScene.vue](https://vuetrex.dev/docs/source/BasicScene.vue)
+- [Repeat a building](https://vuetrex.dev/docs/guide/buildings.html) · [BlockScene.vue](https://vuetrex.dev/docs/source/BlockScene.vue) · [Building.vue](https://vuetrex.dev/docs/source/Building.vue)
+- [Move a studio light](https://vuetrex.dev/docs/guide/lighting.html) · [LightingScene.vue](https://vuetrex.dev/docs/source/LightingScene.vue)
+- [Extrude a roof](https://vuetrex.dev/docs/guide/roof.html) · [RoofScene.vue](https://vuetrex.dev/docs/source/RoofScene.vue) · [Roof.ts](https://vuetrex.dev/docs/source/Roof.ts) · [elements.config.ts](https://vuetrex.dev/docs/source/elements.config.ts)
+- [Rearrange equipment](https://vuetrex.dev/docs/guide/layouts.html) · [ReactiveLayoutScene.vue](https://vuetrex.dev/docs/source/ReactiveLayoutScene.vue) · [Equipment.vue](https://vuetrex.dev/docs/source/Equipment.vue)
+- [Stop a cache](https://vuetrex.dev/docs/guide/composability.html) · [CompositionScene.vue](https://vuetrex.dev/docs/source/CompositionScene.vue) · [serviceRecipe.ts](https://vuetrex.dev/docs/source/serviceRecipe.ts) · [Equipment.vue](https://vuetrex.dev/docs/source/Equipment.vue)
+- [Recover a service](https://vuetrex.dev/docs/guide/live-data.html) · [Visuals.vue](https://vuetrex.dev/docs/source/Visuals.vue) · [Equipment.vue](https://vuetrex.dev/docs/source/Equipment.vue)
+- [Send requests](https://vuetrex.dev/docs/guide/particles.html) · [ConnectorFlowScene.vue](https://vuetrex.dev/docs/source/ConnectorFlowScene.vue) · [Equipment.vue](https://vuetrex.dev/docs/source/Equipment.vue)
+- [Grow a specimen](https://vuetrex.dev/docs/guide/procedural-geometry.html) · [BotanicalScene.vue](https://vuetrex.dev/docs/source/BotanicalScene.vue)
+- [Inspect a population](https://vuetrex.dev/docs/guide/large-scenes.html) · [InstancesScene.vue](https://vuetrex.dev/docs/source/InstancesScene.vue)
+- [Grow a cube assembly](https://vuetrex.dev/docs/guide/recursive-cubes.html) · [RecursiveScene.vue](https://vuetrex.dev/docs/source/RecursiveScene.vue) · [quads.ts](https://vuetrex.dev/docs/source/quads.ts)
+- [Seed a colony](https://vuetrex.dev/docs/examples/simulation.html) · [SimulationScene.vue](https://vuetrex.dev/docs/source/SimulationScene.vue) · [colony.ts](https://vuetrex.dev/docs/source/colony.ts)
+- [Bend a route](https://vuetrex.dev/docs/guide/connections-and-focus.html#compare-route-strategies) · [ConnectorStrategiesScene.vue](https://vuetrex.dev/docs/source/ConnectorStrategiesScene.vue) · [Equipment.vue](https://vuetrex.dev/docs/source/Equipment.vue)
+- [Move a port](https://vuetrex.dev/docs/guide/connections-and-focus.html#try-named-and-normalized-ports) · [ConnectorPortsScene.vue](https://vuetrex.dev/docs/source/ConnectorPortsScene.vue) · [Equipment.vue](https://vuetrex.dev/docs/source/Equipment.vue)
+- [Connect a café](https://vuetrex.dev/docs/guide/connections-and-focus.html#publish-ports-from-a-reusable-component) · [ConnectorTemplatesScene.vue](https://vuetrex.dev/docs/source/ConnectorTemplatesScene.vue) · [Cafe3D.vue](https://vuetrex.dev/docs/source/Cafe3D.vue)
+- [Share a trunk](https://vuetrex.dev/docs/guide/connections-and-focus.html#see-shared-route-structure) · [ConnectorNetworksScene.vue](https://vuetrex.dev/docs/source/ConnectorNetworksScene.vue) · [Equipment.vue](https://vuetrex.dev/docs/source/Equipment.vue)
+- [Inspect a connection](https://vuetrex.dev/docs/guide/connections-and-focus.html#pick-a-route-and-focus-its-endpoints) · [ConnectorFocusScene.vue](https://vuetrex.dev/docs/source/ConnectorFocusScene.vue) · [Equipment.vue](https://vuetrex.dev/docs/source/Equipment.vue)
+- [Study a finish](https://vuetrex.dev/docs/guide/stylesheet-materials.html#precision-foundry) · [MaterialCyberpunkScene.vue](https://vuetrex.dev/docs/source/MaterialCyberpunkScene.vue)
+- [Override a surface](https://vuetrex.dev/docs/guide/stylesheet-materials.html#try-composing-and-removing-overrides) · [MaterialStylesScene.vue](https://vuetrex.dev/docs/source/MaterialStylesScene.vue)
+- [Compare transparency](https://vuetrex.dev/docs/guide/stylesheet-materials.html#compare-the-three-alpha-modes) · [MaterialAlphaScene.vue](https://vuetrex.dev/docs/source/MaterialAlphaScene.vue)
+- [Highlight a part](https://vuetrex.dev/docs/guide/stylesheet-materials.html#try-independent-hover-transitions) · [MaterialHoverScene.vue](https://vuetrex.dev/docs/source/MaterialHoverScene.vue)

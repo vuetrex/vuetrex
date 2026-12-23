@@ -7,27 +7,29 @@ description: Configure scene rendering, camera framing, animation, and low-level
 
 ## Obtain the stage
 
-`<Vuetrex>` emits `ready` after the renderer and Three.js scene are mounted.
+`<Vuetrex>` emits `ready` once when the stage is mounted. The inner scene tree mounts
+on the next Vue tick. Store the stage for later interactions. Measuring bounds inside
+`onReady` is too early.
 
 ```vue
 <script setup lang="ts">
-import type { VxStage } from '@vuetrex/vuetrex'
+import { shallowRef } from 'vue'
+import { Vuetrex, type VxStage } from '@vuetrex/vuetrex'
 
-let stage: VxStage | undefined
-
-function onReady(value: VxStage) {
-  stage = value
-}
+const stage = shallowRef<VxStage>()
 </script>
 
 <template>
-  <Vuetrex @ready="onReady">
-    <!-- scene -->
+  <Vuetrex height="320px" @ready="stage = $event">
+    <vx-box id="orders" />
   </Vuetrex>
+  <button type="button" @click="stage?.sendCameraTo('orders')">Focus orders</button>
 </template>
 ```
 
 ## Methods
+
+The method excerpts below assume a mounted `stage: VxStage` (the unwrapped value of the ref above).
 
 ### `fitToContent(options?)`
 
@@ -135,6 +137,27 @@ Group bounds are green, measured layout footprints are cyan, current default con
 node IDs are labeled above content. Diagnostic objects are excluded from camera fitting, pointer events, and the
 logical node tree. The same value can be supplied initially as `settings.diagnostics`.
 
+### Connections
+
+After layout, use `stage.connectorDiagnostics()` to check which authored links actually resolved.
+The owner list groups failing keys and reasons by scope. Use the same scope and key to find a
+single record. These excerpts assume a mounted network with scope `jobs` and edge key `read`.
+
+```ts
+const report = stage.connectorDiagnostics()
+for (const owner of report.owners) {
+  for (const failure of owner.unresolved) {
+    console.warn(owner.scope, failure.key, failure.reasons)
+  }
+}
+const link = stage.connections.get({ scope: 'jobs', key: 'read' })
+const links = stage.connections.list({ scope: 'jobs' })
+const ports = stage.connections.portsOf('db')
+```
+
+Read snapshots again after updates. Compare `routeBuildCount` and `decorationUpdateCount`
+when profiling a style edit. See [the connector graph](/api/#connector-graph) for endpoint rules.
+
 ### `setComposer(options?)`
 
 Applies a programmatic composer override above declarations and stylesheets. Returns a promise that settles after
@@ -162,6 +185,19 @@ console.log(status.effective, status.fallbackReasons)
 ## Camera orbit timelines
 
 The root `camera` prop accepts a named node, `"scene"` for automatic fitting, or `{ orbit }` for an explicit pose.
+To glide between buildings, bind a computed orbit to the selected building.
+
+```vue
+<Vuetrex :camera="{ orbit, duration: 1.2, ease: 'power2.inOut' }">
+  <!-- scene content -->
+</Vuetrex>
+```
+
+The first orbit applies immediately. Later orbit changes move the target, radius and height together
+and take the shortest turn in azimuth. A new selection continues from the current pose.
+Duration is in seconds and defaults to zero. The default GSAP ease is `power2.inOut`.
+Reduced motion makes changes immediate. For deliberate full rotations use a timeline.
+
 An explicit pose is applied before `ready` and remains in control when scene bounds or the viewport change.
 
 ```vue
@@ -206,7 +242,7 @@ The underlying Three.js perspective camera is available on the concrete `Vuetrex
 
 ## Ambient camera motion
 
-Use a camera declaration for subtle stage-owned movement without component lifecycle code:
+Choose **one** declaration for stage-owned movement. These three lines are alternatives.
 
 ```vue
 <vx-camera fit="content" motion="sway" />
@@ -214,7 +250,7 @@ Use a camera declaration for subtle stage-owned movement without component lifec
 <vx-camera fit="content" motion="orbit" />
 ```
 
-`sway` is the restrained general-purpose default: a 10-degree side-to-side arc over 22 seconds. `figure-eight`
+Without a motion binding the camera remains still. `sway` traces a 10-degree side-to-side arc over 22 seconds. `figure-eight`
 combines a six-degree horizontal arc with small height and distance offsets over 26 seconds. `orbit` completes one
 continuous revolution every 72 seconds. Configure the shared controls with an object:
 
@@ -251,26 +287,6 @@ const settings: VxSettings = {
   shadows: true,
 }
 ```
-
-| Setting | Purpose |
-|---|---|
-| `color` | Default node material color |
-| `backgroundColor` | Renderer background |
-| `fog` | Optional linear distance fog; accepts `near`, `far`, and an optional `color` that defaults to `backgroundColor` |
-| `floorColor` | Floor and floor texture color |
-| `floorFadeStart`, `floorFadeEnd` | Optional paired world-space X/Z extents that blend only the floor into `backgroundColor` |
-| `mirrorOpacity` | Floor-graphics blend over the reflection; defaults to `0.55`, lower values reveal more reflection, and `1` skips the reflection pass |
-| `floorGrid` | Draw the floor grid; defaults to `true` |
-| `floorMirror` | Create the reflection pass; defaults to `true` |
-| `floorCaptions` | Draw mesh `text` on the floor texture; defaults to `true` |
-| `shadows` | Enable renderer shadow maps, shadow lights, and mesh shadow flags; defaults to `true` |
-| `highlightColor` | Default interactive highlight |
-| `captionColor` | Shared caption color |
-| `connectorColor` | Solid connector and arrowhead color |
-| `lightColor1`, `lightColor2` | Stage directional light colors; `lightColor3` is currently unused |
-| `unit` | Base geometry unit |
-| `gap` | Default container gap |
-| `diagnostics` | `true` or per-overlay `VxDiagnosticsSettings` |
 
 Use [`<vx-lighting>`](/api/#scene-declarations) for reactive light direction, colours, intensities, and shadow settings.
 

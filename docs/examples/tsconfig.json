@@ -5,6 +5,7 @@
     "noEmit": true,
     "rootDir": "../..",
     "paths": {
+      "@vuetrex/vuetrex/compiler": ["../../src/lib-components/compiler.ts"],
       "@/*": [
         "../../src/*"
       ],

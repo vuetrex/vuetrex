@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import Equipment from './Equipment.vue'
 import { computed, ref } from 'vue'
 import {
-  Vuetrex,
+  studioLook, Vuetrex,
   connectors,
   type ConnectorPort,
 } from '@vuetrex/vuetrex'
@@ -31,55 +32,27 @@ const graph = computed(() => connectors
     { node: 'consumer', port: ports.value.to },
     { key: 'selected-ports' },
   )
-  .route({ strategy: 'bezier', elevation: 0.28 })
-  .stroke({ color: 0x4c7fb2, width: 0.03, markerStart: 'dot', markerEnd: 'arrow' }))
+  .route({ strategy: 'bezier', elevation: 0.25 })
+  .stroke({ color: 0xc04925, width: 0.055, markerStart: 'dot', markerEnd: 'arrow' }))
+
+const look = studioLook('porcelain')
 </script>
 
 <template>
-  <div>
-    <div class="example-controls" aria-label="Connector port pair">
-      <button
-        v-for="(choice, index) in choices"
-        :key="choice.label"
-        :class="{ active: selected === index }"
-        @click="selected = index"
-      >
-        {{ choice.label }}
-      </button>
-    </div>
-
-    <Vuetrex
-      height="340px"
-    >
-      <vx-row :gap="2">
-        <vx-box id="producer" text="producer" :size="1.15" :height="0.5" :material="{ color: 0x555555 }" />
-        <vx-box id="consumer" text="consumer" :size="1.15" :height="0.5" :material="{ color: 0x333333 }" />
-      </vx-row>
-      <vx-connectors :graph="graph" />
-    </Vuetrex>
+  <Vuetrex height="340px">
+    <vx-camera fit="content" :direction="[0.34, 0.64, 1]" :padding="0.14" :duration="0" />
+    <vx-lighting v-bind="look.lighting" shadow-quality="medium" />
+    <vx-environment v-bind="look.environment" />
+    <vx-floor v-bind="look.floor" :grid="false" />
+    <vx-composer v-bind="look.composer" quality="balanced" />
+    <vx-row :gap="2">
+      <Equipment id="producer" :selected="true" :load="0.8" />
+      <Equipment id="consumer" :selected="false" :load="0.35" />
+    </vx-row>
+    <vx-connectors :graph="graph" />
+  </Vuetrex>
+  <div class="vx-controls">
+    <button v-for="(choice, i) in choices" :key="choice.label"
+      :aria-pressed="selected === i" @click="selected = i">{{ choice.label }}</button>
   </div>
 </template>
-
-<style scoped>
-.example-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  padding: 0.7rem;
-  background: #f0f0f0;
-}
-
-button {
-  border: 1px solid #b8b8b8;
-  border-radius: 6px;
-  padding: 0.4rem 0.65rem;
-  color: #2c3e50;
-  background: #ffffff;
-  cursor: pointer;
-}
-
-button.active {
-  border-color: #4c7fb2;
-  background: #e2eaf5;
-}
-</style>

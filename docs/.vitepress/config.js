@@ -1,114 +1,69 @@
-import { isVuetrexElement } from '../../src/lib-components/compiler.ts'
+import { copyFile, mkdir, readdir } from 'node:fs/promises'
+import { createReadStream, readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { scenes } from './theme/gallery.js'
 import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
+import { sceneElements } from '../examples/src/elements.config.ts'
+import { nav, sidebar } from './navigation.js'
 
-/**
- * @type {import('vitepress').UserConfig}
- */
+const base = '/docs/'
+const sources = fileURLToPath(new URL('../examples/src/', import.meta.url))
+const isExample = name => /^[\w.-]+\.(vue|ts)$/.test(name)
+
+/** @type {import('vitepress').UserConfig} */
 export default {
-    lang: "en-US",
-    title: 'Vuetrex',
-    description: 'Reactive 3D diagrams built with Vue components',
-    srcExclude: [
-        'README.md',
-        'container-layout-proposal.md',
-        'superpowers/**',
-    ],
-    locales: {
-        '/': {
-            lang: 'en-US',
-            title: 'Vuetrex',
-            description: 'Reactive 3D diagrams built with Vue components'
-        }
+  base,
+  lang: 'en-US',
+  title: 'Vuetrex',
+  description: 'Author reactive Three.js scenes with Vue components and procedural geometry.',
+  srcExclude: ['README.md', 'container-layout-proposal.md', 'superpowers/**', 'architecture.md', 'design/**'],
+  head: [['link', { rel: 'stylesheet', href: base + 'source/controls.css' }], ['link', { rel: 'icon', href: base + 'vuetrex.svg' }]],
+  markdown: { lineNumbers: true },
+  vue: { template: { compilerOptions: { isCustomElement: sceneElements.isCustomElement } } },
+  vite: {
+    // Only invalidate posters whose rendered pixels changed.
+    define: {
+      __VX_PREVIEWS__: JSON.stringify(Object.fromEntries(scenes.map(([name]) => {
+        const image = readFileSync(new URL('../public/previews/' + name + '.jpg', import.meta.url))
+        return [name, createHash('sha256').update(image).digest('hex').slice(0, 12)]
+      }))),
     },
-    head: [
-        ['link', {rel: 'icon', href: `/favicon.ico`}]
-    ],
-    markdown: {
-        lineNumbers: true
+    resolve: {
+      alias: [
+        { find: /^@vuetrex\/vuetrex\/compiler$/, replacement: fileURLToPath(new URL('../../dist/compiler.js', import.meta.url)) },
+        { find: /^@vuetrex\/vuetrex$/, replacement: fileURLToPath(new URL('../../dist/vuetrex.es.js', import.meta.url)) },
+      ],
     },
-    vue: {
-        template: {
-            compilerOptions: {
-                isCustomElement: isVuetrexElement
-            }
-        }
-    },
-    vite: {
-        resolve: {
-            alias: {
-                // Interactive examples use the public package import while the
-                // documentation executes the freshly built local artifact.
-                '@vuetrex/vuetrex': fileURLToPath(
-                    new URL('../../dist/vuetrex.es.js', import.meta.url)
-                )
-            }
-        }
-    },
-    themeConfig: {
-        logo: '/logo.png',
-        socialLinks: [
-            {icon: 'github', link: 'https://github.com/vuetrex/vuetrex'}
-        ],
-        editLink: {
-            pattern: 'https://github.com/vuetrex/vuetrex/edit/develop/docs/:path',
-            text: 'Edit this page on GitHub'
-        },
-        search: { provider: 'local' },
-
-        nav: [
-            {text: 'Guide', link: '/guide/'},
-            {text: 'Scene notebook', link: '/examples/'},
-            {text: 'Composition', link: '/guide/composability'},
-            {text: 'API', link: '/api/'},
-            {text: 'Release Notes', link: 'https://github.com/vuetrex/vuetrex/releases'},
-        ],
-
-        sidebar: [
-            {
-                text: 'Learn Vuetrex',
-                items: [
-                    {text: 'Start with a scene', link: '/guide/'},
-                    {text: 'Live data and components', link: '/guide/live-data'},
-                    {text: 'Layout in 3D', link: '/guide/layouts'},
-                    {text: 'Connections and focus', link: '/guide/connections-and-focus'},
-                    {text: 'Designing legible data scenes', link: '/guide/visual-design'},
-                    {text: 'Scene errors', link: '/guide/scene-errors'},
-                    {text: 'Fixed-shape extensions', link: '/guide/fixed-shape-extensions'},
-                    {text: 'Stylesheet materials', link: '/guide/stylesheet-materials'},
-                    {text: 'Composer and image effects', link: '/guide/composer'},
-                    {text: 'Composition recipes', link: '/guide/composability'},
-                    {text: 'Large scenes', link: '/guide/large-scenes'},
-                    {text: 'Display walls', link: '/guide/display-walls'},
-                    {text: 'Procedural geometry', link: '/guide/procedural-geometry'},
-                    {text: 'Data-driven particles', link: '/guide/particles'},
-                    {text: 'Recursive cubes tutorial', link: '/guide/recursive-cubes'}
-                ]
-            },
-            {
-                text: 'Scene notebook',
-                items: [
-                    {text: 'All experiments', link: '/examples/'},
-                    {text: '01 · A block in motion', link: '/examples/city-block'},
-                ]
-            },
-            {
-                text: 'Reference',
-                items: [
-                    {text: 'Components and props', link: '/api/'},
-                    {text: 'Vuetrex root component', link: '/api/vuetrex'},
-                    {text: 'Stage API', link: '/api/stage'},
-                    {text: 'Composition API', link: '/api/composition'},
-                    {text: 'Composer API', link: '/api/composer'},
-                ]
-            },
-            {
-                text: 'Contributors',
-                items: [
-                    {text: 'Architecture', link: '/architecture'},
-                    {text: 'Composer design notes', link: '/design/composer-and-visual-styles'},
-                ]
-            }
-        ],
-        outline: { level: [2, 3] }
+    plugins: [{
+      name: 'vuetrex-example-sources',
+      configureServer(server) {
+        server.middlewares.use(base + 'source/', (req, res, next) => {
+          const name = req.url.slice(1).split('?')[0]
+          if (!isExample(name)) return next()
+          res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+          createReadStream(join(sources, name)).on('error', next).pipe(res)
+        })
+      },
+    }],
+  },
+  // Keep public source URLs stable, without storing a second copy in Git.
+  async buildEnd({ outDir }) {
+    await mkdir(join(outDir, 'source'), { recursive: true })
+    for (const file of (await readdir(sources)).filter(isExample)) {
+      await copyFile(join(sources, file), join(outDir, 'source', file))
     }
+  },
+  themeConfig: {
+    logo: { src: '/logo.png', alt: 'Vuetrex' },
+    siteTitle: false,
+    socialLinks: [{ icon: 'github', link: 'https://github.com/vuetrex/vuetrex' }],
+    editLink: {
+      pattern: 'https://github.com/vuetrex/vuetrex/edit/develop/docs/:path',
+      text: 'Edit this page on GitHub',
+    },
+    search: { provider: 'local' },
+    nav, sidebar,
+    outline: { level: [2, 3] },
+  },
 }
