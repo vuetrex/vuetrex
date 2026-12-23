@@ -36,7 +36,6 @@ export default defineConfig(({ mode }) => ({
         entries: [
             'index.html',
             'demo/index.html',
-            'demo-k8s/index.html',
             'demo-health/v-ui/index.html',
             'workshops/**/index.html',
         ],
