@@ -18,7 +18,7 @@ single coral service calls for attention. The palette is small enough that color
 
 ## Studio lighting
 
-For small tabletop scenes, start with `studioLook()` for a graphite grid with reflections or
+Try the [interactive light and surface study](/guide/lighting). For small tabletop scenes, start with `studioLook()` for a graphite grid with reflections or
 `studioLook('porcelain')` for a light matte floor. Each call returns fresh props. Bind only the declarations
 you want to change. Existing scenes keep their lighting defaults.
 
@@ -188,21 +188,10 @@ The [composer guide](/guide/composer) covers supported bloom, ambient occlusion,
 and presets. Use selected bloom to emphasize explicit emitters and annotation protection to preserve supported world
 labels. These APIs are available now; see the [reference](/api/composer) for defaults, quality tiers, and limitations.
 
-## Future focus treatment: depth of field
+## Focus without blur {#future-focus-treatment-depth-of-field}
 
-::: info Design target, not a current public capability
-Vuetrex's composer does not yet expose a supported depth-of-field focus effect. Treat this section as direction for a
-future API, not something current components guarantee.
-:::
-
-When an object or connection is focused, a shallow depth of field can keep it sharp while allowing the surrounding
-environment to soften. The effect should reinforce an existing selection rather than become the only indication of
-focus.
-
-A future composer integration should derive focus distance from the selected world-space anchor, transition gently,
-limit blur so context remains recognizable, and provide a reduced-effect or disabled mode for accessibility and
-performance. This idea is tracked in [contributor design notes](/design/composer-and-visual-styles#possible-future-work),
-separately from the supported composer API.
+The built-in composer has no depth-of-field control. Use a [camera target](/guide/buildings#keep-the-selected-building-in-focus)
+and a visible selection cue, such as a raised marker or a contrasting roof. Keep an overview action within reach.
 
 ## Review checklist
 

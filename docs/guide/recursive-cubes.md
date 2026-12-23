@@ -6,15 +6,10 @@ outline: deep
 
 # Build recursive cubes and pipes
 
-In this tutorial you will build a self-similar object from one simple rule:
+Five faces sprout a smaller cube. Four rounds of branching turn the original cube into an assembly
+of 781 cubes and 780 pipes. Reduce **Shrink** to open up the gaps, then change the pipe length.
 
-> Put a pipe on each exposed face of a cube, attach a smaller cube to every pipe, and repeat five times.
-
-The result contains 781 cubes and 780 pipes, but its geometry module stays small. You do not manually create any of
-those 1,561 objects. You describe one cube, one outward-growing arm, and one terminating recursive rule.
-
-This tutorial is intentionally gradual. The important part is not the finished shape—it is learning how to reason about
-local coordinates, attachment points, distribution, and self-similarity.
+<LiveExample name="RecursiveScene" title="Five levels · 1,561 parts" />
 
 ## What you will learn
 
@@ -56,7 +51,7 @@ left, right, front, and back faces. You do not need five separately rotated pipe
 
 ## Step 1: create one cube
 
-Create `src/geometry/quads.ts`:
+Create `src/quads.ts`:
 
 ```ts
 import { geo, type GeometrySource } from '@vuetrex/vuetrex'
@@ -343,185 +338,22 @@ Packaging does not make the geometry “finished.” It only gives a reusable su
 
 ## Complete geometry module
 
-Your complete `src/geometry/quads.ts` should now look like this:
+Save this file as `src/quads.ts` in your [configured app](/guide/).
 
-```ts
-import {
-  defineGeometry,
-  geo,
-  type GeometrySource,
-} from '@vuetrex/vuetrex'
-
-export interface QuadsParameters {
-  size: number
-  shrink?: number
-  spacing?: number
-}
-
-const LEVELS = 5
-
-// Local -Y is attached to the parent; the other five faces grow outward.
-const FACE_DIRECTIONS = [
-  [0, 1, 0],
-  [1, 0, 0],
-  [-1, 0, 0],
-  [0, 0, 1],
-  [0, 0, -1],
-] as const
-
-function quad(
-  size: number,
-  levels: number,
-  shrink: number,
-  spacing: number,
-): GeometrySource {
-  const cube = geo.material(
-    geo.box({ width: size, height: size, depth: size }),
-    'cube',
-  )
-
-  if (levels === 1) return cube
-
-  const childSize = size * shrink
-  const pipeLength = size * spacing
-
-  const pipe = geo.material(
-    geo.transform(geo.line({
-      length: pipeLength,
-      thickness: size * 0.055,
-      radialSegments: 6,
-    }), {
-      translate: [0, size / 2, 0],
-    }),
-    'pipe',
-  )
-
-  // Construct one arm along +Y.
-  const child = geo.transform(
-    quad(childSize, levels - 1, shrink, spacing),
-    {
-      translate: [
-        0,
-        size / 2 + pipeLength + childSize / 2,
-        0,
-      ],
-    },
-  )
-  const arm = geo.join([pipe, child])
-
-  // Rotate that complete arm onto each exposed face.
-  const arms = geo.distribute(
-    arm,
-    FACE_DIRECTIONS.map((direction, index) => ({
-      key: `face-${index}`,
-      position: [0, 0, 0] as const,
-      direction,
-    })),
-  )
-
-  return geo.join([cube, arms])
-}
-
-export const quads = defineGeometry<QuadsParameters>(
-  'quads',
-  parameters => quad(
-    parameters.size,
-    LEVELS,
-    parameters.shrink ?? 0.42,
-    parameters.spacing ?? 0.5,
-  ),
-)
-```
+<<< ../examples/src/quads.ts
 
 ## Step 10: render it from Vue
 
-Create a component such as `RecursiveQuads.vue`:
+Save the complete component as `src/App.vue`, beside `quads.ts`.
 
-```vue
-<script setup lang="ts">
-import { computed, ref } from 'vue'
-import { Vuetrex } from '@vuetrex/vuetrex'
-import { quads } from './geometry/quads.js'
+<<< ../examples/src/RecursiveScene.vue
 
-const shrink = ref(0.42)
-const spacing = ref(0.5)
+Moving either slider changes a Vue ref. The computed value creates a new immutable geometry description,
+and Vuetrex reconciles its records into instance batches. The sliders change primitive dimensions,
+so these edits cost more than [updating instance transforms](/guide/procedural-geometry#reactive-parameters).
 
-const graph = computed(() => quads({
-  size: 1.8,
-  shrink: shrink.value,
-  spacing: spacing.value,
-}))
-</script>
-
-<template>
-  <div class="controls">
-    <label>
-      Shrink
-      <input
-        v-model.number="shrink"
-        type="range"
-        min="0.30"
-        max="0.52"
-        step="0.01"
-      >
-    </label>
-
-    <label>
-      Pipe length
-      <input
-        v-model.number="spacing"
-        type="range"
-        min="0.25"
-        max="0.75"
-        step="0.01"
-      >
-    </label>
-  </div>
-
-  <Vuetrex
-    height="600px"
-  >
-    <vx-geometry
-      :graph="graph"
-      anchor="center"
-      :materials="{
-        cube: {
-          color: 0x555555,
-          roughness: 0.72,
-          metalness: 0.04,
-        },
-        pipe: {
-          color: 0x2a5cb2,
-          roughness: 0.82,
-          metalness: 0.02,
-        },
-      }"
-    />
-  </Vuetrex>
-</template>
-
-<style scoped>
-.controls {
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.controls label {
-  display: grid;
-  gap: 0.25rem;
-}
-</style>
-```
-
-Moving either slider changes a Vue ref. The computed value creates the corresponding immutable geometry description,
-and Vuetrex reconciles its records into instance batches. There is no separate procedural reactivity system to keep in
-sync with Vue.
-
-::: tip Why use `anchor="center"`?
-The recursive structure extends in several directions. Center anchoring places its calculated bounding-box center at the
-Vuetrex node position. `base` would instead place the bottom of the complete bounds at that position.
-:::
+The example uses `anchor="base"` so the lowest branches meet the floor. Centre anchoring would put half
+the model below the floor.
 
 ## Step 11: understand the growth cost
 

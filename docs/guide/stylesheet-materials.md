@@ -5,73 +5,31 @@ description: Build reusable material styles, compose inline overrides, and contr
 
 # Stylesheet materials
 
-<script setup>
-import MaterialCyberpunkScene from '../examples/src/MaterialCyberpunkScene.vue'
-import materialCyberpunkSource from '../examples/src/MaterialCyberpunkScene.vue?raw'
-import MaterialStylesScene from '../examples/src/MaterialStylesScene.vue'
-import materialStylesSource from '../examples/src/MaterialStylesScene.vue?raw'
-import MaterialAlphaScene from '../examples/src/MaterialAlphaScene.vue'
-import materialAlphaSource from '../examples/src/MaterialAlphaScene.vue?raw'
-import MaterialHoverScene from '../examples/src/MaterialHoverScene.vue'
-import materialHoverSource from '../examples/src/MaterialHoverScene.vue?raw'
-</script>
-
 ## Precision foundry
 
-A procedural reactor wrapped in ten material channels: satin metal, etched graphite, a matte plinth, a textured nonmetallic platform, ceramic
-inlays, copper trim, a glazed faceted core, a steel cage, tinted glass, and a subtly lit instrument display.
-Studio reflections, neutral lighting, and a mirrored floor reveal the differences in roughness and metalness. Start with the standard neutral, blue, and green palette, then compare graphite/copper,
-porcelain/navy, and olive/brass material variations, adjust the instrument light and glass opacity, or reveal the core's
-wireframe. Adjust **Surface relief** to compare the platform's smooth and textured finishes.
-Open **Source** for the complete example, with commented sections for controls, texture artwork, geometry, and materials.
+Choose **Pin B as A** to put copper on both parts. Raise **Roughness** to 0.65 and watch the sharp studio reflections soften on B. A keeps the original finish.
 
-<ClientOnly>
-  <ExampleTabs title="Precision foundry · procedural material study" :source="materialCyberpunkSource">
-    <MaterialCyberpunkScene />
-  </ExampleTabs>
-</ClientOnly>
+<LiveExample name="MaterialCyberpunkScene" title="Precision foundry · compare two finishes" />
 
-The geometry graph is created once. Its `.material('circuits')` calls assign **procedural channel keys**.
-The `Vuetrex` scene's sheets supply matching named materials. Explicit `:materials` bindings on `vx-geometry`
-can override or remap individual channels. Palette and finish changes update materials without recompiling geometry.
+Both domes use the same geometry and lighting. The calls to `.material('reference')` and `.material('sample')`
+give each dome a **channel key**. The stylesheet maps those keys to independent finishes.
+Pinning copies B’s values into A so later slider changes affect only B.
 
-| Surface | Material techniques |
+<<< ../examples/src/MaterialCyberpunkScene.vue#channels
+
+Choose a preset to load its color and all three values into B. Try changing one property at a time.
+
+| Control | What to look for |
 | --- | --- |
-| Foundry platform | Nonmetallic cast-stone finish, high roughness, and adjustable grayscale bump map |
-| Armor and circuits | Satin metal, subtle roughness/normal maps, etched color map, and restrained emissive map |
-| Ceramic, trim, and core | Contrasting metalness and roughness, tone mapping, and flat shading |
-| Steel cage | Wireframe with a non-emissive metallic finish |
-| Glass | Explicit `alphaMode: 'blend'`, adjustable opacity, double-sided rendering, and `depthWrite: false` |
-| Instrument display | Restrained emission and explicit `alphaMode: 'mask'` with an alpha map and cutoff |
-
-Only the instruments and circuit details use a little emission; the other surfaces respond to the scene lights.
-The example creates an HDR studio environment with broad light panels so polished metals have something to reflect.
-Turn off **Studio reflections** to compare: changing metalness alone cannot create those surrounding reflections.
-Ceramic stays rough and nonmetallic; the trim is polished metal, while the core has a smooth glazed finish.
-`flatShading` controls the core's faceted normals, not its roughness or metalness.
-The glass is tinted alpha blending, not refractive glass. Color and emissive textures use sRGB; roughness, normal,
-bump, alpha, and HDR environment textures contain linear data. `<vx-environment preset="studio">` owns its generated
-texture and restores the previous environment when removed. `<vx-floor finish="mirror">` configures the separate
-planar floor reflection. `useCanvasTexture()` owns the surface textures; the example supplies only their artwork.
+| Roughness | Low values show the shape of the studio lights. High values spread those reflections over the dome. |
+| Metalness | Move from 0 to 1 on copper. The base color shifts from diffuse shading into the reflection itself. |
+| Grain | Look at the edges of a bright highlight. A bump map breaks up the reflection while the outline stays smooth. |
 
 ### Compare surface relief
 
-The broad platform under the reactor uses `metalness: 0` and `roughness: 0.86`. Small armor pieces and trim
-retain their metal finishes. The separate mirrored scene floor is unchanged.
-
-Set **Surface relief** to **0**, then increase it toward **1** and orbit the scene. The default **0.35**
-adds a fine, restrained grain without the coarse relief of the earlier example.
-
-The example's `surfaceHeight()` function paints grayscale height data into a texture with `purpose: 'bump'`.
-Bind it as `bumpMap` and adjust `bumpScale` to control the effect. The slider changes a material uniform;
-it does not redraw the texture or rebuild geometry. All texture artwork is included in **Source**.
-
-```ts
-const platform = computed(() => finishes.matteCeramic({
-  color: '#747e83', roughness: 0.86, metalness: 0,
-  bumpMap: maps.relief.value, bumpScale: surfaceRelief.value,
-}))
-```
+Choose **Enamel**, pin it, then raise **Grain**. Both finishes share one grayscale height texture
+created with `useCanvasTexture()` and `purpose: 'bump'`. The slider changes `bumpScale` without
+repainting the texture or rebuilding the geometry. The component owns the texture and disposes it on unmount.
 
 `bumpScale` defaults to **1**, which can be strong; start small and tune for your scene's dimensions and texture
 frequency. Zero flattens the effect and negative values invert the relief. Bump maps affect lighting, not silhouettes
@@ -89,7 +47,7 @@ restores the configuration it replaced. Two declarations of the same kind in one
   <vx-environment preset="studio" :intensity="0.55" :rotation="0" />
   <vx-camera :direction="[8, 6, 11]" fit="content" :padding="0.75" :duration="0.6" />
   <vx-floor finish="mirror" :reflection="0.45" :grid="true" :captions="true" />
-  <vx-geometry :graph="foundry" />
+  <vx-geometry :graph="parts[0]" />
 </Vuetrex>
 ```
 
@@ -100,7 +58,7 @@ You may supply a Three.js environment `texture` instead; it takes precedence ove
 
 Floor `finish` is `matte` or `mirror`. `reflection` runs from 0 to 1 (default 0.6); higher means more reflection.
 Floor grid and captions default to off in a declaration and can be enabled with `:grid="true"` and `:captions="true"`.
-Configure scene shadows through `<Vuetrex :settings="{ shadows: true }">`.
+Use [the lighting declaration](/guide/lighting#move-one-light) to change shadow quality while the scene runs.
 
 ## Use finish helpers and named styles
 
@@ -139,7 +97,11 @@ const sheet = defineVxStyleSheet({
 
 ```vue
 <script setup lang="ts">
-import { Vuetrex, VxStylesheet } from '@vuetrex/vuetrex'
+import { Vuetrex, VxStylesheet, defineVxStyleSheet, finishes } from '@vuetrex/vuetrex'
+
+const sheet = defineVxStyleSheet({
+  common: { materials: { trim: { base: finishes.satinMetal({ color: '#b88357' }) } } },
+})
 </script>
 
 <template>
@@ -271,15 +233,11 @@ emissive values take precedence over `attention` until the pointer leaves.
 
 ### Try composing and removing overrides
 
-Change the left box to **Attention override**, then back to **Shared surface**. Toggle wireframe on and off to
-remove a single field, or choose **Stage defaults** to set the entire binding to `undefined`. The two reference
-boxes stay unchanged. Open **Source** to copy the complete example.
+The left sample starts with **Attention override**. Choose **Shared surface** to match the
+centre box, then **Stage defaults** to match the right one. Toggling **Wireframe** off removes
+a single field. Choosing the stage defaults clears the entire binding.
 
-<ClientOnly>
-  <ExampleTabs title="Shared styles and default restoration" :source="materialStylesSource">
-    <MaterialStylesScene />
-  </ExampleTabs>
-</ClientOnly>
+<LiveExample name="MaterialStylesScene" title="Shared styles and default restoration" />
 
 ## Understand defaults and removal
 
@@ -335,15 +293,11 @@ The former inline `transparent` field has been removed. Replace `transparent: tr
 
 ### Compare the three alpha modes
 
-The same generated texture has repeated transparent-to-opaque stripes. Adjust opacity and mask cutoff, then clear
-the texture. Explicit opaque mode stays solid; blend shows partial transparency; mask keeps or discards fragments.
-At an opacity below the mask cutoff, the masked box disappears entirely—this is the cutoff working as intended.
+From left to right the samples use opaque, blend and mask. Change **Opacity** and **Cutoff**,
+then clear **Stripes**. Opaque stays solid, blend shows partial transparency and mask keeps
+or discards fragments. If opacity falls below the cutoff, the masked box disappears.
 
-<ClientOnly>
-  <ExampleTabs title="Opaque, blend, and mask" :source="materialAlphaSource">
-    <MaterialAlphaScene />
-  </ExampleTabs>
-</ClientOnly>
+<LiveExample name="MaterialAlphaScene" title="Opaque, blend, and mask" />
 
 ## Add hover feedback
 
@@ -363,15 +317,11 @@ until the opacity transition finishes. Removing a node cancels its transitions a
 
 ### Try independent hover transitions
 
-Move the pointer over the box and panel. Both use the same base and hover descriptors but highlight independently.
+Move the pointer over the ceramic box and panel on the graphite floor. Both use the same base and hover descriptors but highlight independently.
 Choose a longer transition and move in and out rapidly to see cancellation and restoration. The controls can also
-turn off hover styling or make changes immediate.
+turn off hover styling or make changes immediate. Reduced motion starts with immediate updates.
 
-<ClientOnly>
-  <ExampleTabs title="Shared hover styles, independent objects" :source="materialHoverSource">
-    <MaterialHoverScene />
-  </ExampleTabs>
-</ClientOnly>
+<LiveExample name="MaterialHoverScene" title="Shared hover styles, independent objects" />
 
 ## Own your textures
 

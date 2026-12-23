@@ -172,7 +172,7 @@ export class ComposerController {
         const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: true })
         // Canvas antialiasing does not apply to offscreen composer targets.
         // Keep FXAA for postprocess edges; MSAA preserves thin scene geometry.
-        target.samples = options.antialias === 'auto' && options.quality === 'high'
+        target.samples = options.antialias === 'auto' && options.quality !== 'low'
             ? Math.min(4, this.renderer.capabilities?.maxSamples ?? 0) : 0
         const composer = new EffectComposer(this.renderer, target)
         const renderPass = new RenderPass(this.scene, this.camera)
@@ -277,11 +277,11 @@ export class ComposerController {
         this.renderer.setSize(Math.max(1, width), Math.max(1, height))
         const composer = this.managed?.composer
         composer?.setPixelRatio(ratio)
+        // EffectComposer sizes GTAO with the full scene target. Only bloom scales independently.
         composer?.setSize(Math.max(1, width), Math.max(1, height))
-        const auxiliaryScale = this.effective?.quality === 'high' ? 1 : 0.5
+        const bloomScale = this.effective?.quality === 'high' ? 1 : 0.5
         this.managed?.bloomComposer?.setPixelRatio(ratio)
-        this.managed?.bloomComposer?.setSize(Math.max(1, width * auxiliaryScale), Math.max(1, height * auxiliaryScale))
-        this.managed?.aoPass?.setSize(Math.max(1, width * ratio * auxiliaryScale), Math.max(1, height * ratio * auxiliaryScale))
+        this.managed?.bloomComposer?.setSize(Math.max(1, width * bloomScale), Math.max(1, height * bloomScale))
         if (this.managed?.fxaaPass) {
             this.managed.fxaaPass.uniforms.resolution.value.set(1 / Math.max(1, width * ratio), 1 / Math.max(1, height * ratio))
         }

@@ -1,57 +1,46 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, shallowRef } from 'vue'
-import { CanvasTexture, DoubleSide, SRGBColorSpace } from 'three'
-import { Vuetrex } from '@vuetrex/vuetrex'
+import { ref } from 'vue'
+import { DoubleSide } from 'three'
+import { finishes, studioLook, useCanvasTexture, Vuetrex } from '@vuetrex/vuetrex'
 
+const look = studioLook('porcelain')
 const modes = ['opaque', 'blend', 'mask'] as const
 const opacity = ref(0.8)
 const cutoff = ref(0.5)
 const textured = ref(true)
-const texture = shallowRef<CanvasTexture | null>(null)
 
-onMounted(() => {
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 128
-  const context = canvas.getContext('2d')!
-  // Each repeated band runs from transparent to opaque.
+// One component-owned texture. Each band goes from transparent to opaque.
+const stripes = useCanvasTexture(ctx => {
   for (let x = 0; x < 128; x++) {
-    context.fillStyle = `rgba(42, 92, 178, ${(x % 32) / 31})`
-    context.fillRect(x, 0, 1, 128)
+    ctx.fillStyle = `rgba(29, 92, 108, ${(x % 32) / 31})`
+    ctx.fillRect(x, 0, 1, 128)
   }
-  const created = new CanvasTexture(canvas)
-  created.colorSpace = SRGBColorSpace
-  texture.value = created
-})
-
-// This example owns the texture; clear-map and mode changes never dispose it.
-onUnmounted(() => texture.value?.dispose())
+}, { purpose: 'color', width: 128, height: 128 })
 </script>
 
 <template>
-  <div>
-    <div class="controls">
-      <label>Opacity {{ opacity.toFixed(2) }}
-        <input v-model.number="opacity" type="range" min="0.1" max="1" step="0.05" />
-      </label>
-      <label>Mask cutoff {{ cutoff.toFixed(2) }}
-        <input v-model.number="cutoff" type="range" min="0.1" max="0.9" step="0.05" />
-      </label>
-      <label><input v-model="textured" type="checkbox" /> Stripe texture</label>
-    </div>
-    <Vuetrex height="300px">
-      <vx-row :gap="0.5">
-        <vx-box v-for="mode in modes" :key="mode" :text="mode" :height="0.6"
-          :material="{ color: 0xffffff, roughness: 0.65, alphaMode: mode, opacity, alphaTest: cutoff,
-            map: textured ? texture : null, side: DoubleSide }" />
-      </vx-row>
-    </Vuetrex>
-    <p class="caption">One texture, three alpha policies: opaque ignores alpha, blend fades smoothly, and mask cuts holes at the threshold. Clear the texture to compare opacity alone.</p>
+  <Vuetrex height="300px">
+    <vx-camera fit="content" :direction="[0.2, 0.42, 1]" :duration="0" :padding="0.09" />
+    <vx-lighting v-bind="look.lighting" shadow-quality="medium" />
+    <vx-environment v-bind="look.environment" />
+    <vx-floor v-bind="look.floor" />
+    <vx-composer v-bind="look.composer" quality="balanced" />
+    <vx-row :gap="0.34">
+      <vx-stack v-for="mode in modes" :key="mode" :gap="0">
+        <vx-box :height="0.2" :size="1.7" :material="finishes.satinMetal()" />
+        <vx-box :height="1.33" :size="1.45" :bevel="0.05"
+          :material="{ color: textured ? '#ffffff' : '#235868', alphaMode: mode, opacity,
+            alphaTest: cutoff, map: textured ? stripes : null, side: DoubleSide }" />
+      </vx-stack>
+    </vx-row>
+  </Vuetrex>
+  <div class="vx-controls">
+    <label>Opacity <input v-model.number="opacity" type="range" min="0.1" max="1" step="0.05">
+      <output>{{ opacity.toFixed(2) }}</output>
+    </label>
+    <label>Cutoff <input v-model.number="cutoff" type="range" min="0.1" max="0.9" step="0.05">
+      <output>{{ cutoff.toFixed(2) }}</output>
+    </label>
+    <label><input v-model="textured" type="checkbox"> Stripes</label>
   </div>
 </template>
-
-<style scoped>
-.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; padding: 0.8rem; background: #f0f0f0; color: #2c3e50; font-size: 0.85rem; }
-label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
-input[type='range'] { width: 90px; }
-.caption { margin: 0; padding: 0.7rem 0.8rem; background: #f0f0f0; color: #555555; font-size: 0.85rem; line-height: 1.5; }
-</style>

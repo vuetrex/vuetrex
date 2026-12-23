@@ -5,13 +5,39 @@ description: Structure deep operational scenes and use semantic GPU instancing f
 
 # Large scenes
 
+Pick one of 5,000 seed pods or press **Next pod**. Choose **Sort by ripeness** and follow the
+raised orange pod. Its position changes while its ID and ripeness stay the same.
+
+<LiveExample name="InstancesScene" title="5,000 pods · keyed selection" />
+
+One `vx-instances` host draws the seed head. `key-by="id"` connects each item to a GPU slot,
+and `event.vxInstance.id` identifies the picked pod. Store that ID, since the array index
+changes when you sort.
+
+**Every `InstanceEncoding<T>` requires both `transform` and `color` callbacks.**
+Even for identical pods in a single color, supply `color: () => 0xffffff` to keep the
+shared material's color unchanged. `visible` and `effects` are optional.
+
+If your pod grid responds to clicks but looks empty, check its height against the floor.
+In a `vx-stack` with `:gap="0"`, place a shallow `vx-box` below the instances.
+A 10 × 5 grid became legible on a 10.2 × 5.2 base with `:height="0.32"` in our test.
+Check the result at the smallest viewport you support.
+
+::: details How a pick changes height and color
+<<< ../examples/src/InstancesScene.vue#encoding{ts}
+:::
+
+The reactive set tracks membership by ID. A selection changes the previous and next membership.
+A sort affects many more transforms because position depends on the index.
+Copy `InstancesScene.vue` as `src/App.vue` in a [configured project](/guide/).
+To compare the trade-offs, try a [procedural spiral](/guide/procedural-geometry).
+
 ## The problem: a useful overview must survive zooming in
 
 A scene with five services can give every pod its own Vue node and Three.js mesh. A scene with hundreds of services and
 thousands of pods cannot spend the same amount of CPU, GPU, and interaction bookkeeping on every repeated glyph.
 
-The solution is not to flatten the entire scene. Keep semantic structure at the levels users inspect, then batch large
-repeated leaf sets.
+Keep individual scene nodes at the levels people inspect. Batch the repeated objects at the boundary.
 
 ## Design the hierarchy before optimizing geometry
 
@@ -36,7 +62,7 @@ If yes, keep it as a keyed Vue/Vuetrex component. If hundreds of leaves share on
 ## Keep repeated leaves semantic
 
 `vx-instances` renders a keyed collection through one `THREE.InstancedMesh`. It retains the mapping from a GPU instance
-back to the source item.
+back to the source item. Mount this child component inside `<Vuetrex>` and pass it a `pods` array.
 
 ```vue
 <script setup lang="ts">

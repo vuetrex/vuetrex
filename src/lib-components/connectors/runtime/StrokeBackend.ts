@@ -16,6 +16,7 @@ interface StrokeEntry {
 
 const EPSILON = 1e-10
 const ARROW_DEPTH_IN_WIDTHS = 2
+const MAX_STROKE_THICKNESS = 0.012
 
 /** Keyed, static stroke realization. It allocates nothing on stable-key reorder. */
 export class StrokeBackend implements ConnectorAppearanceBackend<ConnectorDecorationRecord> {
@@ -261,11 +262,20 @@ function appendRibbon(
     const tangent = end.clone().sub(start)
     if (tangent.lengthSq() <= EPSILON) return
     tangent.normalize()
-    const side = ribbonSide(tangent).multiplyScalar(width / 2)
-    const a = start.clone().add(side)
-    const b = start.clone().sub(side)
-    const c = end.clone().sub(side)
-    const d = end.clone().add(side)
+    const side = ribbonSide(tangent)
+    // Cross the ribbon with a shallow web so it still has a silhouette edge-on.
+    // The local normal keeps the thickness perpendicular to sloped spans too.
+    const thickness = Math.min(width * 0.5, MAX_STROKE_THICKNESS)
+    const rise = tangent.cross(side).multiplyScalar(thickness / 2)
+    appendStrip(vertices, start, end, side.multiplyScalar(width / 2))
+    appendStrip(vertices, start, end, rise)
+}
+
+function appendStrip(vertices: number[], start: THREE.Vector3, end: THREE.Vector3, halfSpan: THREE.Vector3): void {
+    const a = start.clone().add(halfSpan)
+    const b = start.clone().sub(halfSpan)
+    const c = end.clone().sub(halfSpan)
+    const d = end.clone().add(halfSpan)
     pushTriangle(vertices, a, b, c)
     pushTriangle(vertices, a, c, d)
 }

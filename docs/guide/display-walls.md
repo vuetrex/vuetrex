@@ -5,12 +5,19 @@ description: Put live Canvas 2D, SVG, or existing image content onto flat and cu
 
 # Display walls
 
+Try the [café](/guide/connections-and-focus#publish-ports-from-a-reusable-component).
+The sign above the awning is a flat display wall. Open `Cafe3D.vue` in the source view and change
+the string passed to `context.fillText` to give the café a different name.
+
 ## The problem: geometry alone does not show detailed metrics
 
 A 3D topology is useful for structure and movement. Dense text, charts, legends, and trends are often clearer on a 2D
 surface. A display wall combines both: it is a Vuetrex scene node whose screen is backed by a canvas texture.
 
 ## Add a display wall
+
+Mount this component inside `<Vuetrex>` with `:request-rate="150"` and `:error-rate="0.02"`.
+Replace the two numbers with live metrics when the display is in place.
 
 ```vue
 <script setup lang="ts">

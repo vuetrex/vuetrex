@@ -385,7 +385,7 @@ export class VuetrexStage extends Scene implements VxStage {
 
     setCamera(view: VxCameraView): void {
         if (typeof view === 'string') this.sendCameraTo(view)
-        else this.camera.orbit(view.orbit)
+        else this.camera.orbit(view.orbit, view)
     }
 
     protected override onCameraInteraction(): void { this.camera.interrupt() }

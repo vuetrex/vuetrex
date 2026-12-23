@@ -1,154 +1,116 @@
 ---
-title: Start with a scene
-description: Install Vuetrex and build a reactive 3D diagram in Vue.
+title: Build your first scene
+description: Install Vuetrex, configure Vue and use a slider to raise a ceramic tower in Three.js.
 ---
 
-# Start with a scene
-
 <script setup>
-import BasicScene from '../examples/src/BasicScene.vue'
-import basicSceneSource from '../examples/src/BasicScene.vue?raw'
-import ReactiveLayoutScene from '../examples/src/ReactiveLayoutScene.vue'
-import reactiveLayoutSceneSource from '../examples/src/ReactiveLayoutScene.vue?raw'
-import ConnectorFlowScene from '../examples/src/ConnectorFlowScene.vue'
-import connectorFlowSceneSource from '../examples/src/ConnectorFlowScene.vue?raw'
+import { withBase } from 'vitepress'
 </script>
 
-## The problem: a diagram is separate from the app
+# Build your first scene {#start-with-a-scene}
 
-Your Vue application already knows which services exist, which ones are unhealthy, and which item the user selected.
-A screenshot or hand-maintained diagram cannot share that state. A raw Three.js scene can, but it introduces another
-imperative application inside your Vue application.
+Move the slider. The top of the ceramic tower rises while its base stays on the floor.
 
-Vuetrex lets a Vue template be the scene description.
+<LiveExample name="BasicScene" title="One box · reactive height" />
+
+<span id="the-problem-a-diagram-is-separate-from-the-app"></span>
+
+The slider is HTML. The box is a Three.js mesh. One Vue ref keeps them in sync.
 
 ## Install the library
 
-Use Node.js 24 or newer. In a Vue application, install Vuetrex and its three required peers. Keep any existing versions that satisfy these ranges.
+Start with a Vue 3 + Vite app and Node.js 24 or newer. For a new project, run
+`pnpm create vite my-scene --template vue-ts` and `cd my-scene`.
+
+Install Vuetrex and its three peers. Keep existing versions within these ranges.
 
 ```sh
 pnpm add @vuetrex/vuetrex 'vue@^3.5.42' 'three@^0.186.0' 'gsap@^3.15.0'
-# or
-npm install @vuetrex/vuetrex 'vue@^3.5.42' 'three@^0.186.0' 'gsap@^3.15.0'
+pnpm add -D '@types/three@^0.186.0'
 ```
 
-Vuetrex installs `troika-three-text` automatically. For TypeScript, add matching Three.js declarations with `pnpm add -D @types/three@^0.186.0`.
+For npm, use `npm install` in place of `pnpm add`. The second command supplies Three.js types.
+Vuetrex installs `troika-three-text` automatically.
+
+::: info Using a checkout before release?
+The examples target the [new package scope](/migration). If the matching version isn't on npm,
+[install a local tarball](/migration#test-a-local-build) in place of the package name above.
+:::
+
+<span id="tell-vue-that-vx-tags-are-scene-elements"></span>
 
 ## Tell Vue which tags are scene elements
 
-Vuetrex interprets these tags through its custom renderer. Configure Vue's template compiler so the outer renderer
-does not try to resolve each tag as a normal Vue component:
+In `vite.config.ts`, set the predicate on the existing Vue plugin, then restart Vite.
 
 ```ts
-// vite.config.ts
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { isVuetrexElement } from '@vuetrex/vuetrex/compiler'
 
 export default defineConfig({
-  plugins: [
-    vue({
-      template: {
-        compilerOptions: {
-          isCustomElement: isVuetrexElement,
-        },
-      },
-    }),
-  ],
+  plugins: [vue({
+    template: { compilerOptions: { isCustomElement: isVuetrexElement } },
+  })],
 })
 ```
 
-The compiler entry point is lightweight and safe to import in Node configuration.
-It recognizes built-in renderer tags without swallowing Vue components such as
-`vx-stylesheet` or unknown `vx-*` tags. For custom shapes, use the
-[shared element configuration](/guide/fixed-shape-extensions#shared-compiler-and-runtime-registration)
-to declare tag names once for both compilation and runtime registration.
-
-## Type-check scene elements
-
-Importing `Vuetrex` from `@vuetrex/vuetrex` makes the built-in scene tags available to
-`vue-tsc` throughout the TypeScript project. Keep the Vite configuration above for rendering.
-Enable `"vueCompilerOptions": { "strictTemplates": true }` at the top level of your app's
-TypeScript configuration to catch unknown tags and misspelled props such as `:heigth`.
-
-Both `height="2"` and `:height="2"` work on `<vx-box>`. Bind objects and arrays with `:`.
-Custom tags need their own Vue `GlobalComponents` declarations for strict checking.
-The type checker cannot verify that an element is inside a Vuetrex scene.
+Vue now passes `vx-box` to the scene renderer. A broad `startsWith('vx-')` test would also intercept
+Vue components such as `vx-stylesheet` and hide typos. Use the [shared tag list](/guide/fixed-shape-extensions#shared-compiler-and-runtime-registration)
+when you add custom shapes.
 
 ## Render one object
 
-This first example has one component, one scene element, and no application state. Switch to **Source** to see the
-exact `.vue` file rendering in **Result**.
+Replace `src/App.vue` with the component below or use **Show complete source** above.
+Run `pnpm dev` and open the address Vite prints. If the starter CSS constrains the canvas, remove
+the starter's `style.css` import from `src/main.ts`.
 
-<ClientOnly>
-  <ExampleTabs title="1 · One scene object" :source="basicSceneSource">
-    <BasicScene />
-  </ExampleTabs>
-</ClientOnly>
+The examples use plain HTML controls. To match their appearance on this site, save
+<a :href="withBase('/source/controls.css')" download>controls.css</a> in `src/` and add
+`import './controls.css'` to `src/main.ts`. This optional stylesheet affects the controls only.
 
-`<Vuetrex>` renders one normal DOM wrapper and canvas. Everything in its default slot is rendered by Vuetrex into a
-Three.js scene.
+<<< ../examples/src/BasicScene.vue
 
-The `height` and `width` props are CSS dimensions for that wrapper. Give the scene a definite height; the default is
-`50vh`.
-
-The documentation examples use Vuetrex's default scene appearance: a gray background,
-reflective floor, grid, floor captions, and shadows. Blue, green, amber, and red carry activity and status;
-material and effect examples change only the controls they demonstrate.
-
-## Add data and layout
-
-The second example adds a keyed collection, reactive layout, health state, hover styling, clicking, and camera focus.
-Use its controls and click an object before reading the source.
-
-<ClientOnly>
-  <ExampleTabs title="2 · Reactive data, layout, and interaction" :source="reactiveLayoutSceneSource">
-    <ReactiveLayoutScene />
-  </ExampleTabs>
-</ClientOnly>
-
-The row measures each box and centers the result. Changing the array adds, removes, and repositions objects through the
-same Vue update that changed your UI.
+The outer `<Vuetrex>` creates the canvas, camera and scene. Its `height` is a CSS dimension.
+The inner `<vx-box>` takes a height in scene units. The floor is at Y = 0 and the box grows upward.
+The studio settings supply a light and surfaces that catch it.
 
 ## Add an interaction
 
+The smallest change is replacing a constant such as `:height="1.4"` with `:height="height"`.
+In this excerpt the DOM control lives **outside** the scene.
+
 ```vue
-<vx-box
-  v-for="service in services"
-  :key="service.id"
-  :name="service.id" :id="service.id"
-  :text="service.id"
-  :hover="{ emissive: 0x4c7fb2, emissiveIntensity: 0.6, scale: 1.04 }"
-  @click="selectedId = service.id"
-/>
+<input v-model.number="height" type="range" min="0.5" max="3" step="0.1">
+<Vuetrex height="360px">
+  <vx-box :height="height" />
+</Vuetrex>
 ```
 
-Props and events are patched onto logical Vuetrex nodes. The library owns raycasting and translates pointer hits back
-into Vue event handlers.
+Change the initial value in `ref(1.4)` and reload. Both the control and the mesh start at your new value.
+Vue unwraps the ref in the template. Vuetrex updates the mesh and measures it again.
+
+## Type-check scene elements
+
+Importing `Vuetrex` from the package root supplies built-in scene tags to `vue-tsc`.
+Enable `"vueCompilerOptions": { "strictTemplates": true }` at the top level of your application's
+`tsconfig.app.json` and run `pnpm exec vue-tsc --noEmit -p tsconfig.app.json`.
+Try `:heigth` for the box, check the error, then restore `:height`.
+The Vite predicate handles compilation separately.
+
+If nothing appears, check the [compiler setup](#tell-vue-which-tags-are-scene-elements),
+give the wrapper a definite height, and check for WebGL support. When using SSR, mount the scene only on the client.
+The type checker can't detect a tag mounted outside the scene.
+
+## Add data and layout
+
+[**Next → Build a block from one component**](/guide/buildings). Replace the single tower with
+a keyed collection. Change one roof design and see six buildings update.
+
+<span id="what-to-learn-next"></span>
 
 ## Connect objects and add live flow
 
-The third example retains the same semantic IDs, then adds a keyed connector graph, data-driven styles, arrow markers,
-and particles travelling along the resolved routes. The source is still one normal Vue component.
-
-<ClientOnly>
-  <ExampleTabs title="3 · Fluent connectors and particles" :source="connectorFlowSceneSource">
-    <ConnectorFlowScene />
-  </ExampleTabs>
-</ClientOnly>
-
-The connector graph refers to object IDs rather than coordinates. Vuetrex resolves current positions after layout and
-feeds the resulting paths to both the stroke and particle backends. Continue with
-[Connections and focus](/guide/connections-and-focus) for buses, bundles, route profiles, and picking.
-
-## What to learn next
-
-1. [Live data and components](/guide/live-data) shows how to model a service as a reusable visual component.
-2. [Layout in 3D](/guide/layouts) explains nesting, measurement, rings, and explicit placements.
-3. [Connections and focus](/guide/connections-and-focus) adds semantic links and camera navigation.
-4. [Stylesheet materials](/guide/stylesheet-materials) explains reusable styles, hover, alpha modes, and textures.
-5. [Composition recipes](/guide/composability) separates reusable view policy from representation.
-
-::: warning Browser rendering
-Vuetrex requires WebGL and browser DOM APIs. Mount it on the client when using server-side rendering.
-:::
+For a data visualization, start with [the live operations floor](/guide/live-data).
+Then [connect two nodes](/guide/connections-and-focus#choose-where-to-declare-a-relationship)
+and [send particles along the route](/guide/particles).

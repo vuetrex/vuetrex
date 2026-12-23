@@ -1,0 +1,59 @@
+/* One keyboard-friendly control strip across the examples. */
+.vx-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .625rem .875rem;
+  padding: .875rem clamp(.875rem, 2vw, 1.375rem);
+  border-top: 1px solid var(--vp-c-divider, #d8dcdf);
+  background: var(--vp-c-bg-elv, #fff);
+  color: var(--vp-c-text-1, #17202d);
+  font: 525 .875rem/1.45 var(--vp-font-family-base, system-ui);
+  font-variant-numeric: tabular-nums;
+}
+.vx-controls :is(label,output) {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .375rem .625rem;
+  min-height: 2.375rem;
+  max-width: 100%;
+}
+.vx-controls label:has(input[type=range]) { flex: 1 1 14rem; }
+.vx-controls output {
+  color: var(--vp-c-brand-1, #224fb9);
+  min-height: 0;
+  font: 600 .83rem/1.4 var(--vp-font-family-mono, monospace);
+}
+.vx-controls :is(button,select) {
+  min-height: 2.375rem;
+  max-width: 100%;
+  padding: .375rem .8rem;
+  background-color: var(--vp-c-bg, #fcfcfa);
+  color: var(--vp-c-text-1, #17202d);
+  border: 1px solid var(--vp-c-border, #a3aebc);
+  border-radius: .375rem;
+  font: inherit;
+  cursor: pointer;
+}
+.vx-controls select { appearance: auto; }
+.vx-controls input { accent-color: var(--vp-c-brand-1, #224fb9); cursor: pointer; }
+.vx-controls input[type=range] {
+  flex: 1 1 6rem;
+  min-width: 4rem;
+  max-width: 100%;
+  height: 2rem;
+  margin: 0;
+}
+.vx-controls input[type=checkbox] { width: 1.125rem; height: 1.125rem; }
+.vx-controls :is(button,select):hover:enabled { border-color: var(--vp-c-brand-1, #224fb9); }
+.vx-controls button[aria-pressed=true] {
+  background-color: var(--vp-c-brand-soft, #2254c913);
+  color: var(--vp-c-brand-1, #224fb9);
+  border-color: var(--vp-c-brand-1, #224fb9);
+}
+.vx-controls :disabled { opacity: .6; cursor: default; }
+:is(.vx-example-tabs, .vx-home, .vx-controls) :focus-visible {
+  outline: 2px solid var(--vp-c-brand-1, #224fb9);
+  outline-offset: 3px;
+}

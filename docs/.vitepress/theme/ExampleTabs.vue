@@ -1,261 +1,187 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 
 const props = defineProps({
-  source: {
-    type: String,
-    required: true,
-  },
-  title: {
-    type: String,
-    default: 'Live example',
-  },
+  title: { type: String, default: 'Live example' },
+  source: { type: String, default: '' },
+  files: { type: Object, default: () => ({}) },
+  hero: Boolean,
 })
 
-const activeTab = ref('result')
-const copied = ref(false)
-const isMaximized = ref(false)
-const normalizedSource = computed(() => props.source.trim())
+const examples = computed(() => props.source && !Object.keys(props.files).length
+  ? { 'App.vue': props.source } : props.files)
+const selected = ref('')
+const filename = computed(() => selected.value in examples.value ? selected.value : Object.keys(examples.value)[0])
+const sourceId = useId()
+const expanded = ref(false)
+const viewer = ref()
+const code = ref()
+const feedback = ref('')
+let resetFeedback
 
-function closeExpandedView(event) {
-  if (event.key === 'Escape' && isMaximized.value) {
-    isMaximized.value = false
+function choose(name) {
+  selected.value = name
+  feedback.value = ''
+  code.value?.scrollTo(0, 0)
+}
+
+async function copy() {
+  const name = filename.value
+  try {
+    await navigator.clipboard.writeText(examples.value[name])
+    if (!code.value || name !== filename.value) return
+    feedback.value = 'Copied'
+  } catch {
+    if (!code.value || name !== filename.value) return
+    const range = document.createRange()
+    range.selectNodeContents(code.value)
+    window.getSelection()?.removeAllRanges()
+    window.getSelection()?.addRange(range)
+    feedback.value = 'Selected. Copy with ⌘C or Ctrl+C.'
+  }
+  clearTimeout(resetFeedback)
+  resetFeedback = setTimeout(() => { feedback.value = '' }, 3000)
+}
+
+const canExpand = ref(false)
+const fullscreen = ref(false)
+function syncFullscreen() { fullscreen.value = document.fullscreenElement === viewer.value }
+
+async function toggleFullscreen() {
+  try {
+    if (fullscreen.value) await document.exitFullscreen()
+    else await viewer.value.requestFullscreen()
+  } catch {
+    canExpand.value = false
   }
 }
 
-function toggleMaximized() {
-  isMaximized.value = !isMaximized.value
-}
-
-onMounted(() => document.addEventListener('keydown', closeExpandedView))
-onBeforeUnmount(() => document.removeEventListener('keydown', closeExpandedView))
-
-async function copySource() {
-  await navigator.clipboard.writeText(normalizedSource.value)
-  copied.value = true
-  window.setTimeout(() => {
-    copied.value = false
-  }, 1400)
-}
+onMounted(() => {
+  canExpand.value = !!document.fullscreenEnabled
+  document.addEventListener('fullscreenchange', syncFullscreen)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('fullscreenchange', syncFullscreen)
+  clearTimeout(resetFeedback)
+})
 </script>
 
 <template>
-  <section
-    class="vx-example-tabs"
-    :class="{ 'is-maximized': isMaximized }"
-    :aria-label="title"
-  >
-    <div class="vx-example-tabs__bar" role="tablist" :aria-label="`${title} views`">
-      <button
-        type="button"
-        role="tab"
-        :aria-selected="activeTab === 'result'"
-        :class="{ active: activeTab === 'result' }"
-        @click="activeTab = 'result'"
-      >
-        Result
-      </button>
-      <button
-        type="button"
-        role="tab"
-        :aria-selected="activeTab === 'source'"
-        :class="{ active: activeTab === 'source' }"
-        @click="activeTab = 'source'"
-      >
-        Source
-      </button>
-      <span class="vx-example-tabs__title">{{ title }}</span>
-      <span class="vx-example-tabs__actions">
-        <button
-          v-if="activeTab === 'source'"
-          type="button"
-          class="vx-example-tabs__copy"
-          @click="copySource"
-        >
-          {{ copied ? 'Copied' : 'Copy' }}
-        </button>
-        <button
-          type="button"
-          class="vx-example-tabs__maximize"
-          :aria-label="isMaximized ? 'Minimize example' : 'Maximize example'"
-          :title="isMaximized ? 'Minimize' : 'Maximize'"
-          @click="toggleMaximized"
-        >
-          <svg v-if="isMaximized" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6" />
-          </svg>
-          <svg v-else viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" />
-          </svg>
-        </button>
-      </span>
-    </div>
-
-    <div v-show="activeTab === 'result'" class="vx-example-tabs__result" role="tabpanel">
+  <section class="vx-example-tabs" :class="{ hero }" :aria-label="title">
+    <div class="vx-example-tabs__result" ref="viewer">
       <slot />
+      <button v-if="canExpand" type="button" class="vx-expand" @click="toggleFullscreen"
+        :aria-label="fullscreen ? 'Exit fullscreen' : 'View scene fullscreen'"
+        :title="fullscreen ? 'Exit fullscreen' : 'View scene fullscreen'">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor"
+          fill="none" stroke-width="1.8" stroke-linecap="round">
+          <path v-if="fullscreen" d="M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6" />
+          <path v-else d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5" />
+        </svg>
+      </button>
     </div>
-    <div v-show="activeTab === 'source'" class="vx-example-tabs__source" role="tabpanel">
-      <pre><code>{{ normalizedSource }}</code></pre>
+    <div class="vx-example-tabs__bar">
+      <span v-if="!hero">{{ title }}</span>
+      <button type="button" :disabled="!filename" :aria-expanded="expanded" :aria-controls="sourceId" @click="expanded = !expanded">
+        <span class="vx-brackets" aria-hidden="true">&lt;/&gt;</span>
+        {{ expanded ? 'Hide source' : 'Show complete source' }}
+      </button>
+    </div>
+    <div v-show="expanded" :id="sourceId" class="vx-example-tabs__source">
+      <div v-if="filename" class="vx-files">
+        <button v-for="(_, name) of examples" :key="name" type="button"
+          :aria-pressed="name === filename" @click="choose(name)">{{ name }}</button>
+        <span role="status">{{ feedback }}</span>
+        <button type="button" @click="copy">Copy file</button>
+      </div>
+      <pre v-if="expanded && filename" ref="code" tabindex="0" :aria-label="filename"><code>{{ examples[filename] }}</code></pre>
     </div>
   </section>
 </template>
 
 <style scoped>
 .vx-example-tabs {
-  margin: 1.25rem 0 2rem;
-  overflow: hidden;
+  margin: 1.35rem 0 2rem;
+  background: var(--vp-c-bg-elv);
   border: 1px solid var(--vp-c-divider);
-  border-radius: 10px;
+  border-radius: .5rem;
+  overflow: clip;
+}
+.vx-example-tabs.hero { margin: 0; }
+.vx-example-tabs__result {
+  position: relative;
+  min-height: 16rem;
   background: var(--vp-c-bg-soft);
 }
-
-.vx-example-tabs__bar {
+.vx-example-tabs__result:fullscreen {
   display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+.vx-example-tabs__result:fullscreen :deep(.custom-renderer-wrapper) {
+  flex: 1;
+  height: calc(100dvh - 9rem) !important;
+  min-height: 16rem;
+}
+.vx-example-tabs__result:fullscreen :deep(.city-view) { height: calc(100dvh - 9rem); }
+.vx-expand {
+  position: absolute;
+  inset: .75rem .75rem auto auto;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--vp-c-border);
+  background: var(--vp-c-bg-elv);
+  color: var(--vp-c-text-1);
+  border-radius: 50%;
+}
+.vx-expand:hover { color: var(--vp-c-brand-1); }
+.vx-example-tabs__bar, .vx-files {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  min-height: 44px;
-  padding: 0 0.5rem;
-  border-bottom: 1px solid var(--vp-c-divider);
-  background: var(--vp-c-bg-alt);
-}
-
-.vx-example-tabs__bar button {
-  height: 44px;
-  padding: 0 0.75rem;
-  border: 0;
-  border-bottom: 2px solid transparent;
+  gap: 0 .875rem;
+  padding: .15rem 1rem;
+  border-top: 1px solid var(--vp-c-divider);
   color: var(--vp-c-text-2);
-  background: transparent;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
+  font-size: .8125rem;
+  line-height: 1.45;
 }
-
-.vx-example-tabs__bar button:hover,
-.vx-example-tabs__bar button.active {
+.vx-example-tabs__bar > span { padding: .5rem 0; }
+.vx-example-tabs__bar button, .vx-files button {
+  min-height: 2.625rem;
+  font-weight: 575;
   color: var(--vp-c-brand-1);
 }
-
-.vx-example-tabs__bar button.active {
-  border-bottom-color: var(--vp-c-brand-1);
+.vx-example-tabs__bar button, .vx-files span { margin-left: auto; }
+.hero .vx-example-tabs__bar button { margin-left: 0; }
+.vx-example-tabs__bar button:hover, .vx-files button:hover { text-decoration: underline; }
+.vx-brackets { margin-right: .35rem; font-family: var(--vp-font-family-mono); }
+.vx-files button[aria-pressed] {
+  border-bottom: 2px solid transparent;
+  color: var(--vp-c-text-2);
+  font: .8125rem var(--vp-font-family-mono);
+  overflow-wrap: anywhere;
 }
-
-.vx-example-tabs__title {
-  min-width: 0;
-  margin-left: 0.5rem;
-  overflow: hidden;
-  color: var(--vp-c-text-3);
-  font-size: 0.8rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.vx-files button[aria-pressed=true] {
+  border-color: var(--vp-c-brand-1);
+  color: var(--vp-c-text-1);
 }
-
-.vx-example-tabs__actions {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  margin-left: auto;
-}
-
-.vx-example-tabs__bar .vx-example-tabs__copy {
-  height: 30px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 6px;
-  padding: 0 0.65rem;
-}
-
-.vx-example-tabs__bar .vx-example-tabs__maximize {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  place-items: center;
-}
-
-.vx-example-tabs__maximize:hover {
-  background: var(--vp-c-bg-soft);
-}
-
-.vx-example-tabs__maximize svg {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 2;
-}
-
-.vx-example-tabs__result {
-  min-height: 260px;
-  background: #808080;
-}
-
-.vx-example-tabs__source {
-  max-height: 560px;
-  overflow: auto;
-  background: var(--vp-code-block-bg);
-}
-
 .vx-example-tabs__source pre {
   margin: 0;
-  padding: 1.1rem 1.25rem;
-  border-radius: 0;
-  background: transparent;
-  line-height: 1.55;
-}
-
-.vx-example-tabs__source code {
+  padding: 1.125rem;
+  max-height: min(62vh, 36rem);
+  overflow: auto;
+  background: var(--vp-code-block-bg);
   color: var(--vp-c-text-1);
-  font-size: 0.82rem;
+  font: .8125rem/1.7 var(--vp-font-family-mono);
+  tab-size: 2;
+  outline-offset: -3px;
 }
-
-.vx-example-tabs.is-maximized {
-  position: fixed;
-  z-index: 1000;
-  inset: 0;
-  display: flex;
-  width: 100dvw;
-  height: 100dvh;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  flex-direction: column;
-  background: var(--vp-c-bg);
-}
-
-.vx-example-tabs.is-maximized .vx-example-tabs__bar {
-  flex: none;
-}
-
-.vx-example-tabs.is-maximized .vx-example-tabs__result,
-.vx-example-tabs.is-maximized .vx-example-tabs__source {
-  flex: 1;
-  min-height: 0;
-  max-height: none;
-}
-
-.vx-example-tabs.is-maximized .vx-example-tabs__result {
-  display: flex;
-  flex-direction: column;
-}
-
-.vx-example-tabs.is-maximized .vx-example-tabs__result :deep(> *) {
-  min-height: 0;
-  flex: 1;
-}
-
-.vx-example-tabs.is-maximized .vx-example-tabs__result :deep(.custom-renderer-wrapper) {
-  min-height: 0;
-  height: 100% !important;
-  max-height: none !important;
-  flex: 1;
-}
-
-@media (max-width: 640px) {
-  .vx-example-tabs__title {
-    display: none;
-  }
+.vx-example-tabs__source code { font: inherit; }
+@media (max-width: 40rem) {
+  .vx-example-tabs__bar > span { display: none; }
+  .vx-example-tabs__bar button { margin-left: 0; }
 }
 </style>

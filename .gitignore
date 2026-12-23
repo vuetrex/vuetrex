@@ -26,3 +26,6 @@ WARP.md
 .pnpm-store
 docs/.vitepress/dist
 docs/.vitepress/cache
+.firebase/
+site-dist/
+firebase-debug.log

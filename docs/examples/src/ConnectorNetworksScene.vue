@@ -1,14 +1,19 @@
 <script setup lang="ts">
-import { Vuetrex, connectors, particles } from '@vuetrex/vuetrex'
+import Equipment from './Equipment.vue'
+import { studioLook, Vuetrex, connectors, particles } from '@vuetrex/vuetrex'
 
+import { computed, ref } from 'vue'
+
+const flowing = ref(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+const workers = ref(true)
 const bus = connectors
   .bus('gateway', ['catalog', 'orders', 'payments'], { key: 'gateway-api-bus' })
-  .route({ strategy: 'orthogonal', fromPort: 'right', toPort: 'left', elevation: 0.18 })
+  .route({ strategy: 'orthogonal', fromPort: 'front', toPort: 'back', elevation: 0.18 })
   .stroke({ key: 'underlay', color: 0x232323, width: 0.075, markerEnd: false })
-  .stroke({ key: 'shaft', color: 0x4c7fb2, width: 0.022, markerEnd: 'arrow' })
-  .flow(route => particles
-    .path(route.points, { key: route.key, count: 28, distribution: 'even', spread: 0.025 })
-    .appearance({ color: 0xa0ffff, size: 0.035, opacity: 0.7, blending: 'additive' })
+  .stroke({ key: 'shaft', color: 0x197889, width: 0.045, markerEnd: 'arrow' })
+const moving = bus.flow(route => particles
+    .path(route.points, { key: route.key, count: 12, distribution: 'even', spread: 0.025 })
+    .appearance({ color: 0xfff3bc, size: 0.09 })
     .motion({ speed: 0.55 }))
 
 const replicas = [
@@ -22,31 +27,40 @@ const bundle = connectors
     from: ({ item }) => item.from,
     to: ({ item }) => item.to,
   })
-  .route({ strategy: 'bezier', elevation: 0.34 })
-  .bundle({ keyBy: ({ item }) => item.channel, width: 0.09, color: 0x333333 })
-  .stroke({ color: 0x4c7fb2, width: 0.018, markerEnd: 'arrow' })
+  .route({ strategy: 'bezier', elevation: 0.25 })
+  .bundle({ keyBy: ({ item }) => item.channel, width: 0.09, color: 0x993719 })
+  .stroke({ color: 0xd76437, width: 0.05, markerEnd: 'arrow' })
 
-const graph = bus.join(bundle)
+const graph = computed(() => {
+  const trunk = flowing.value ? moving : bus
+  return workers.value ? trunk.join(bundle) : trunk
+})
+
+const look = studioLook('porcelain')
 </script>
 
 <template>
-  <Vuetrex
-    height="440px"
-  >
-    <vx-layer :gap="0.9">
-      <vx-row :gap="0.9">
-        <vx-box id="gateway" text="gateway" :material="{ color: 0x555555 }" />
+  <Vuetrex height="440px">
+    <vx-camera fit="content" :direction="[0.34, 1.2, 1]" :padding="0.14" :duration="0" />
+    <vx-lighting v-bind="look.lighting" shadow-quality="medium" />
+    <vx-environment v-bind="look.environment" />
+    <vx-floor v-bind="look.floor" :grid="false" />
+    <vx-composer v-bind="look.composer" quality="balanced" />
+    <vx-layer :gap="1.55">
+      <Equipment id="gateway" :load="1" :selected="false" />
+      <vx-row :gap="0.65">
+        <Equipment v-for="id in ['catalog', 'orders', 'payments']" :key="id"
+          :id="id" :load="0.66" :selected="id === 'orders'" />
       </vx-row>
       <vx-row :gap="0.65">
-        <vx-box id="catalog" text="catalog" :material="{ color: 0x555555 }" />
-        <vx-box id="orders" text="orders" :material="{ color: 0x2a5cb2 }" />
-        <vx-box id="payments" text="payments" :material="{ color: 0x555555 }" />
-      </vx-row>
-      <vx-row :gap="0.65">
-        <vx-box id="worker-a" text="worker A" :size="0.8" :material="{ color: 0x333333 }" />
-        <vx-box id="worker-b" text="worker B" :size="0.8" :material="{ color: 0x333333 }" />
+        <Equipment id="worker-a" :load="0.33" :selected="false" />
+        <Equipment id="worker-b" :load="0.5" :selected="false" />
       </vx-row>
     </vx-layer>
     <vx-connectors :graph="graph" />
   </Vuetrex>
+  <div class="vx-controls">
+    <label><input type="checkbox" v-model="flowing"> Bus traffic</label>
+    <label><input type="checkbox" v-model="workers"> Worker bundle</label>
+  </div>
 </template>

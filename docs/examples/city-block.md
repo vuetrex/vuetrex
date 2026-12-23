@@ -1,142 +1,101 @@
 ---
 title: A block in motion
-description: Build a tiny procedural city and animate its cars with ordinary Vue state.
+description: Connect one Vue ref to six buildings, animate traffic independently and keep the street still.
 outline: deep
 ---
 
-<script setup>
-import CityBlockScene from './src/CityBlockScene.vue'
-import citySceneSource from './src/CityBlockScene.vue?raw'
-</script>
-
 # A block in motion
 
-[Scene notebook](/examples/) / 01 · Procedural geometry + Vue reactivity
+Drag **Skyline** from minimum to maximum. Follow the vermilion car around the block as the buildings rise.
 
-A city does not need to start with a map, a physics engine, or a collection of imported models. Start with a box.
-Stretch it into a building. Flatten another into a street. Put a smaller one on the street and let time move it.
+<span id="take-it-for-a-spin"></span>
 
-This little block is deliberately simple: six buildings and one one-way loop. Yet the same recipe can look like a
-low-rise neighborhood or a busy miniature downtown. The controls are normal Vue refs; the result is real Vuetrex
-geometry.
+<LiveExample name="CityBlockScene" title="A block in motion · six addresses" />
 
-## Take it for a spin
+Pick a building or choose one from the menu. Return to **Overview**, switch to **Dusk**, then
+change the occupancy under **Windows and traffic**. The lights make the occupied windows easier to see.
 
-Try raising the **Skyline**, changing **Traffic**, and adjusting **Speed**. **New skyline** varies the six lots without
-changing the street. **Pause traffic** freezes the cars while leaving the camera and other controls usable.
-
-<ClientOnly>
-  <ExampleTabs title="A block in motion · CityBlockScene.vue" :source="citySceneSource">
-    <CityBlockScene />
-  </ExampleTabs>
-</ClientOnly>
-
-The Source tab contains the actual Vue component. Its geometry recipe is the second file,
-[`cityBlock.ts`](#the-complete-geometry-recipe), shown below. Copy both into the same directory in a
-[configured Vuetrex project](/guide/#tell-vue-that-vx-tags-are-scene-elements). The maximize button expands the example
-inside the browser window; Escape returns it to the article.
+The [component lesson](/guide/buildings) gave each lot a stack of meshes. Here, repeated parts
+share geometry. Three separate `vx-geometry` elements draw the street, the buildings and the traffic.
+The slider controls just the buildings.
 
 ## 1. Build upward from the ground
 
-Use X and Z as your map and positive Y as height. The model's lowest point is `Y = 0`; it never needs a hidden negative
-offset. A unit box is centered on its origin, so lifting it by half its height places its base on that plane:
+Use X and Z as your map and positive Y as height. A procedural unit box is centred on its origin.
+Lift it by half its height to put its base at Y = 0.
 
 ```ts
-const building = geo.box()
-  .transform({ translate: [0, 0.5, 0] })
+const building = geo.box().transform({ translate: [0, 0.5, 0] })
 ```
 
-In the complete recipe, a shallow base supports the asphalt and the raised sidewalk. Buildings stand on the sidewalk
-at `Y = 0.24`; cars stand on the asphalt at `Y = 0.16`. These are visible model thicknesses, not depth-buffer tricks.
-The output uses `anchor="origin"` to preserve these authored coordinates.
+In the recipe's local coordinates, cars drive at Y = 0.16 and buildings start at Y = 0.24
+on the raised pavement. The parent layer lifts the whole street above a base.
+All three geometry elements use `anchor="origin"` and opt out of automatic layout,
+so the road, buildings and cars share a coordinate system.
 
-## 2. Repeat a recipe, not your markup
+## 2. Repeat a recipe across lots {#_2-repeat-a-recipe-not-your-markup}
 
-Each lot is a small data record: an ID, a map position, a height, and a color. `distribute()` places the same box on all
-six lots. A field reads each item to decide its transform:
+In `cityBlock.ts`, change the `floors` value for Maple House. Its slabs, fins and roof all
+follow the new height. The other five addresses keep their own dimensions.
 
-```ts
-const buildings = building.distribute({
-  items: lots,
-  keyBy: 'id',
-  position: ({ item }) => [item.x, 0.24, item.z],
-  scale: ({ item }) => [1.2, item.height, 1.3],
-})
-```
+Each lot has a stable ID. The recipe assembles each building locally, then places it on the street.
+It joins those six sources and applies one final scale parameter to the building records.
 
-Repeat the same placement for the roof and window grid. Join those sources with the road, pavement, and cars, then
-render the complete block through one `<vx-geometry>`. Compatible records become instanced batches; there is no Vue
-component or independently allocated box geometry for every window.
+<<< ./src/cityBlock.ts#scale
 
-Stable lot and car IDs describe identity. Changing the recipe's seed varies building heights and colors predictably,
-while keeping those lot IDs intact.
+A picked instance reports its lot through `event.vxInstance`. The example looks up the lot's
+coordinates and points the camera there. A record in a geometry batch doesn't have a separate
+scene node. Keep the [component approach](/guide/buildings#keep-the-selected-building-in-focus)
+when every building needs an independent camera target or a connector port.
 
 ## 3. Let Vue supply the changing values
 
-The skyline slider does not create taller box primitives. It supplies a scale to the existing graph:
+Here is the reactive part of `CityBlockScene.vue`.
 
-```ts
-// In the recipe, after distributing the building parts:
-source.parameterMap({ scale: geo.param('skyline', [1, 1, 1]) })
+<<< ./src/CityBlockScene.vue#skyline{ts}
 
-// In the component:
-const parameters = computed(() => ({
-  skyline: [1, skyline.value, 1],
-  ...trafficParameters(carCount.value, distance.value),
-}))
-```
+The slider updates `skyline` via `v-model.number`. The buildings receive that computed object through
+`:parameters="parameters"`. Its `skyline` key matches `geo.param('skyline', [1, 1, 1])`
+in the recipe. Mistyping the key can leave the fallback scale in place.
 
-Because scale is applied in each lot's local placement space, taller buildings stay on their foundations. The window
-and roof parts scale with them. This is stylization, not architectural modeling: windows stretch rather than adding
-extra floors.
-
-| Control | What changes |
+| Change | Work the scene does |
 | --- | --- |
-| Skyline | Building instance transforms through a bound parameter |
-| Speed / Pause | How quickly the distance ref advances; pause keeps the current distance |
-| Traffic | The keyed car collection, including an empty road at zero |
-| New skyline | A new deterministic geometry recipe with the same six lot IDs |
-
-The graph is a `computed` value that depends only on the seed and car count. Animation updates parameters rather than
-reauthoring that graph every frame. Vuetrex still evaluates those parameters, but reuses compatible geometry and
-instance batches rather than constructing a new scene.
+| Skyline | Updates the vertical scale of existing building records. The window count stays fixed. |
+| Occupancy | Adds or removes window geometry by rebuilding the building recipe. |
+| Dusk | Changes lighting, environment intensity and materials. |
+| Traffic | Changes the number of car records. At zero the traffic layer unmounts. |
+| Speed or pause | Changes how distance advances while preserving the current distance. |
 
 ## 4. Distance becomes a car position
 
-`carPose(distance)` walks four line segments around the block. It returns an `[x, y, z]` position and a Y-axis rotation.
-Distances wrap at the loop's total length. Each car starts a little farther along the same loop:
+Each car starts partway around the same loop. This line from `trafficParameters` spaces them evenly.
 
 ```ts
 const pose = carPose(distance + index * roadLength / count)
 ```
 
-The component advances `distance` by elapsed seconds multiplied by speed, up to 30 updates per second. Speed therefore
-does not depend on the screen's refresh rate. The frame delta is capped so a delayed browser tab does not produce a
-large jump. The component disconnects its observer and cancels its animation callback when unmounted, and pauses
-distance updates while the example is offscreen or the page is hidden. Reduced-motion preferences start it paused;
-the reader can explicitly resume it.
+The component advances distance by elapsed time multiplied by speed. The pose supplies each car's
+position and rotation as parameters, so moving a car leaves the street and building recipes untouched.
+This loop models travel along four straight segments with instant turns. The cars have no collision
+or overtaking rules.
 
-This is an **emulation of motion**, not a traffic simulation. Cars turn instantly at corners, keep equal spacing,
-and do not overtake or avoid collisions. Changing the car count redistributes them around the loop. Those constraints
-keep the mechanism easy to read and leave room for a later experiment with curved roads or traffic lights.
+With reduced motion, traffic starts paused. You can resume it manually. The clock skips updates
+when the scene is offscreen or the tab is hidden. Unmounting cancels the frame callback and disconnects
+the resize and visibility observers.
 
 ## The complete geometry recipe
 
-Save this next to `CityBlockScene.vue` as `cityBlock.ts`. It uses the same public library import as the component.
-The materials are ordinary channels: asphalt, pavement, facades, glass, and car bodies.
+After [configuring Vite](/guide/#tell-vue-which-tags-are-scene-elements), open **Show complete source**.
+Use `CityBlockScene.vue` as `src/App.vue` and save `cityBlock.ts` beside it.
+The `.js` import in the component resolves to the TypeScript file during the build.
 
-<details>
-<summary>Show cityBlock.ts — the recipe used by the live example</summary>
-
+::: details Geometry and traffic · cityBlock.ts
 <<< ./src/cityBlock.ts
-
-</details>
+:::
 
 ## Make it your own
 
-Replace the lot records with real data: capacity could control height, ownership could control color, and traffic
-volume could control the car count. Or keep it playful—try a single tall tower, delivery vans, or a different palette.
-The important split stays the same: **geometry describes the objects; reactive state supplies their changing values**.
+Replace the lot heights with daily energy demand. Keep the camera fixed and vary
+the scale over the day. A person watching should be able to compare two hours without losing the street.
 
-Continue with [procedural geometry](/guide/procedural-geometry) for reusable modules and point domains, or return to the
-[Scene notebook](/examples/) for future experiments.
+[Explore procedural geometry](/guide/procedural-geometry) or [try a simulation](/examples/simulation).

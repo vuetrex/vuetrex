@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Vuetrex, type VxMaterialProps } from '@vuetrex/vuetrex'
+import { finishes, studioLook, Vuetrex, type VxMaterialProps } from '@vuetrex/vuetrex'
 
-const surface = Object.freeze({ color: 0x2a5cb2, roughness: 0.65, metalness: 0.1 })
-const attention = Object.freeze({ color: 0xd4a12a, emissive: 0x402000, emissiveIntensity: 0.3 })
-const appearance = ref<'surface' | 'attention' | 'default'>('surface')
+const look = studioLook('porcelain')
+const surface = finishes.glazedCeramic({ color: '#316779' })
+const attention = { color: '#d0532b', emissive: '#8b3210', emissiveIntensity: 0.3 }
+const appearance = ref<'surface' | 'attention' | 'default'>('attention')
 const wireframe = ref(false)
+// Omit a field to restore its default. Return undefined to clear every override.
 const material = computed<VxMaterialProps | undefined>(() => {
   if (appearance.value === 'default') return undefined
   return {
@@ -17,31 +19,28 @@ const material = computed<VxMaterialProps | undefined>(() => {
 </script>
 
 <template>
-  <div>
-    <div class="controls">
-      <label>Edited material
-        <select v-model="appearance">
-          <option value="surface">Shared surface</option>
-          <option value="attention">Attention override</option>
-          <option value="default">Stage defaults (undefined)</option>
-        </select>
-      </label>
-      <label><input v-model="wireframe" type="checkbox" :disabled="appearance === 'default'" /> Wireframe override</label>
-    </div>
-    <Vuetrex height="300px">
-      <vx-row :gap="0.5">
-        <vx-box text="edited" :material="material" />
-        <vx-box text="shared surface" :material="surface" />
-        <vx-box text="stage defaults" />
-      </vx-row>
-    </Vuetrex>
-    <p class="caption">Only the left box changes. Removing an override restores its default; choosing stage defaults removes the entire material binding.</p>
+  <Vuetrex height="300px">
+    <vx-camera fit="content" :direction="[0.26, 0.46, 1]" :duration="0" :padding="0.12" />
+    <vx-lighting v-bind="look.lighting" shadow-quality="medium" />
+    <vx-environment v-bind="look.environment" />
+    <vx-floor v-bind="look.floor" />
+    <vx-composer v-bind="look.composer" quality="balanced" />
+    <vx-row :gap="0.28">
+      <vx-stack v-for="sample in ['edited', 'shared', 'default']" :key="sample" :gap="0">
+        <vx-box :height="0.2" :size="1.7" :material="finishes.satinMetal()" />
+        <vx-box :height="1.16" :size="1.5" :bevel="0.11"
+          :material="sample === 'edited' ? material : sample === 'shared' ? surface : undefined" />
+      </vx-stack>
+    </vx-row>
+  </Vuetrex>
+  <div class="vx-controls">
+    <label>Left sample
+      <select v-model="appearance">
+        <option value="surface">Shared surface</option>
+        <option value="attention">Attention override</option>
+        <option value="default">Stage defaults</option>
+      </select>
+    </label>
+    <label><input v-model="wireframe" type="checkbox" :disabled="appearance === 'default'"> Wireframe</label>
   </div>
 </template>
-
-<style scoped>
-.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; padding: 0.8rem; background: #f0f0f0; color: #2c3e50; font-size: 0.85rem; }
-label { display: flex; align-items: center; gap: 0.4rem; }
-select { padding: 0.3rem; border: 1px solid #b8b8b8; border-radius: 4px; background: #ffffff; color: #2c3e50; }
-.caption { margin: 0; padding: 0.7rem 0.8rem; background: #f0f0f0; color: #555555; font-size: 0.85rem; line-height: 1.5; }
-</style>

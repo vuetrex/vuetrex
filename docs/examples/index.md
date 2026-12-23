@@ -1,35 +1,19 @@
 ---
-title: Scene notebook
-description: Small, playable worlds built with procedural geometry and Vue reactivity.
+title: Interactive examples
+description: Explore Vuetrex scenes, open a live example and copy every file behind it.
+aside: false
 ---
 
-# Scene notebook
+# Interactive examples {#scene-notebook}
 
-Small worlds, ordinary Vue code. This collection explores what happens when a few geometry primitives meet reactive
-state: streets that come alive, structures that grow, and patterns that change as you play.
+Choose a scene to run it and inspect the Vue components behind it.
+[Set up Vite](/guide/#tell-vue-which-tags-are-scene-elements) once to try them in your own app.
 
-Each entry is both a working example and a short walkthrough. Try the controls first, switch to **Source**, then
-follow the idea from data to geometry. These are intentionally small experiments, not complete simulation engines.
+<span id="_01-·-a-block-in-motion"></span>
 
-## 01 · A block in motion
-
-![Isometric sketch of six box-built buildings beside a loop road with toy cars.](/images/city-block.svg)
-
-Six buildings. One looping street. A handful of toy cars.
-
-Change the skyline, fill the road, or pause everything to inspect the scene. The model uses boxes throughout; its
-variety comes from distribution, color, scale, and a little time.
-
-**[Build a reactive city block →](/examples/city-block)**
-
-*Explores: procedural geometry · keyed instances · parameter binding · animation lifecycle*
+<SceneGallery />
 
 ## What comes next?
 
-A tree-growth experiment is a possible next entry: the same separation of recipe and reactive state, applied to
-branches instead of streets. It is not implemented yet. New entries will live here without expanding the API guide.
-
-::: tip New to Vuetrex?
-Start with [installation and Vue configuration](/guide/). Every notebook entry uses the actual public
-`@vuetrex/vuetrex` package, not a substitute canvas renderer.
-:::
+[Build a city from a single box](/guide/) or [turn operational data into an interactive floor](/guide/live-data).
+For a specific tag or operator, use the [API index](/api/).

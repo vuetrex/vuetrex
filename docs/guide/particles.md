@@ -6,13 +6,44 @@ outline: deep
 
 # Data-driven particles
 
+Follow the requests between devices. Turn the flow off and check that the routes remain.
+Turn it back on, then change the speed. Watch how long a request takes to reach the next device.
+
+<LiveExample name="ConnectorFlowScene" title="Request traffic · particles on a routed path" />
+
+A connector already knows its path. The minimal pattern below adds motion to one existing edge.
+The scene must contain nodes with IDs `gateway` and `orders`.
+In the live version, `.motion({ speed: speed.value })` reads the speed slider.
+The example starts with flow off if you prefer reduced motion.
+
+```ts
+import { connectors, particles } from '@vuetrex/vuetrex'
+
+const graph = connectors.edge('gateway', 'orders')
+  .stroke({ width: 0.02, color: 0x325064 })
+  .flow(route => particles.path(route.points, { count: 16 })
+    .appearance({ size: 0.06, color: 0xf09c58 })
+    .motion({ speed: 0.75 }))
+```
+
+Render `<vx-connectors :graph="graph" />` beside the nodes. If the endpoints move, the router
+supplies a new path. Don't add a second particle host for this flow. See
+[connectors and ports](/guide/connections-and-focus) for the wiring, or copy the files from
+**Show complete source** into a [configured project](/guide/).
+
+Check a moving frame against the actual background. A small bright dot can disappear over
+a white floor. The live scene pairs a wider, darker line with eight particles of size
+`0.22` per route. Try a darker floor if you still lose the dots between devices.
+
+## Follow an independent path
+
 Particle effects use the same authored-graph pattern as procedural geometry. `particles.*` creates an immutable
 `ParticleSource`; one `<vx-particles>` node compiles and animates it. Functional operators and fluent methods create
 the same graph and can be mixed freely.
 
 ```vue
 <script setup lang="ts">
-import { particles } from '@vuetrex/vuetrex'
+import { particles, Vuetrex } from '@vuetrex/vuetrex'
 
 const requests = particles.path([
   [-3, 0.2, 0],
@@ -34,7 +65,9 @@ const requests = particles.path([
 </script>
 
 <template>
-  <vx-particles :graph="requests" anchor="origin" />
+  <Vuetrex height="320px">
+    <vx-particles :graph="requests" anchor="origin" />
+  </Vuetrex>
 </template>
 ```
 

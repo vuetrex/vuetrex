@@ -5,6 +5,29 @@ description: Build deep scenes from measured, nested local layouts.
 
 # Layout in 3D
 
+Select a unit and switch from **Grid** to **Ring**, then **Stack**. Find the same blue cover
+and count its illuminated bars. The arrangement changes, the unit and its reading stay together.
+
+<LiveExample name="ReactiveLayoutScene" title="Six modules · five layouts" />
+
+For an immediate switch, give a measured group a new layout. In this excerpt `mode` holds
+one of `'grid'`, `'row'`, `'stack'`, `'ring'` or `'depth'`. **Layer** uses the depth axis.
+
+```vue
+<vx-group :layout="mode" :gap="0.3">
+  <vx-box v-for="id in ids" :key="id" :id="id" :size="1.56" :height="0.73" />
+</vx-group>
+```
+
+The live example adds motion. It calls `layouts[next].place(i, sizes, 0.3)` with the six known
+sizes and [interpolates the placements](#use-a-placement-when-layout-is-data-dependent) for 650 ms. Each `Equipment.vue` applies
+the resulting `placement` to its root stack. The animation belongs to the example. A regular group
+applies a layout immediately. With reduced motion enabled the example skips interpolation too.
+
+Copy `ReactiveLayoutScene.vue` as `src/App.vue` and place `Equipment.vue` beside it in a
+[configured project](/guide/). Update the footprint in `sizes` if you change the unit dimensions.
+For mixed sizes that change at runtime, use the measured group shown above.
+
 ## The problem: every child needs coordinates
 
 Three.js normally expects a position, rotation, and scale for every object. That works for a hand-built model but makes

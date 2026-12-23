@@ -1,51 +1,47 @@
 ---
-title: Components and props
+title: API index
 description: Reference for the Vuetrex component, built-in scene elements, materials, and events.
 outline: deep
 ---
 
 # Components and props
 
-This page is a lookup reference. Start with [Build your first scene](/guide/) for a guided introduction.
+Start with the binding you want to change. The [first scene](/guide/) includes installation, the Vue compiler configuration and a complete component.
+
+| Task | Entry point | For details |
+| --- | --- | --- |
+| Start a canvas and handle errors | `Vuetrex` | [Root props, settings and events](/api/vuetrex) |
+| Find a tag and its parent | `builtinElementTags` from `@vuetrex/vuetrex/compiler` | [Scene elements](/api/elements) |
+| Arrange Vue components | `vx-group`, `vx-stack`, `vx-row` | [Containers](#containers) |
+| Compute placements from records | `compose`, `Placement` | [Composition](/api/composition) |
+| Repeat one prototype and identify a click | `vx-instances`, `VxMouseEvent` | [Instance repeater](#instance-repeater) |
+| Generate geometry, particles or links | `geo`, `particles`, `connectors` | [Graph operators](/api/graphs) |
+| Specify lighting and surfaces | `studioLook`, `finishes` | [Scene declarations](#scene-declarations) · [Materials](#materials-and-hover) |
+| Add image effects | `composer`, `vx-composer` | [Composer](/api/composer) |
+| Focus a node or inspect routes | `VxStage` | [Stage methods](/api/stage#methods) |
+| Register a new shape | `MeshNode`, `createElementConfig` | [Custom roof](/guide/roof) |
 
 ## `<Vuetrex>`
 
 See the [complete root component reference](/api/vuetrex) for all attributes, settings, events, defaults, and editor support.
 
-```vue
-<Vuetrex
-  height="520px"
-  width="100%"
-  position="relative"
-  :settings="settings"
-  :camera="camera"
-  :stopped="paused"
-  :elements="customElements"
-  @ready="onReady"
->
-  <!-- vx-* scene tree -->
-</Vuetrex>
-```
+The root's `height` is a CSS length. Geometry uses world units. Keep `settings` and `elements` stable after mount.
+For live changes bind a scene declaration, a material or the root's `camera`, `scheme`, `sheets` or `stopped` prop.
 
-| Prop | Type | Default | Purpose |
-|---|---|---|---|
-| `height` | `string` | `50vh` | Canvas wrapper CSS height |
-| `width` | `string` | `100%` | Canvas wrapper CSS width |
-| `position` | `string` | `static` | Canvas wrapper CSS position |
-| `settings` | `VxSettings` | `{}` | Initial stage configuration; read at mount |
-| `camera` | `VxCameraView` | `scene` | Named node, automatic overview, or explicit `{ orbit }` pose |
-| `stopped` | `boolean` | `false` | Pause the stage animation loop |
-| `elements` | `ElementRegistry` | `{}` | Per-stage custom element registrations |
-| `items` | `unknown[]` | `[]` | Currently unused; supply content through the slot |
+<<< ../examples/src/BasicScene.vue
 
-The `ready` event receives the [`VxStage`](/api/stage) interface.
+The `ready` event receives the [`VxStage`](/api/stage) interface before the inner scene tree mounts.
 
 ## Built-in scene elements
 
 ### Scene declarations
 
-These hosts extend `StageDeclaration`, take no layout space, and support reactive prop changes. One of each kind is
-allowed per scene. Removing the declaration restores the previous stage configuration.
+These tags take no layout space and support reactive prop changes. One of each kind is
+allowed per scene. Removing a declaration releases its configuration.
+
+`studioLook('graphite')` and `studioLook('porcelain')` return fresh editable objects for
+`lighting`, `environment`, `floor` and `composer`. Bind each part with `v-bind` as in the example above.
+The table describes individual declaration defaults when no preset object is bound.
 
 | Element | Props and defaults |
 | --- | --- |
@@ -67,7 +63,7 @@ controls with an environment, a floor, and a composer.
 | `shadowRadius` | `7` | Nonnegative blur radius in shadow map texels |
 | `shadowBias` | `-0.003` | Depth offset in [−1, 1]. Adjust in small steps to avoid self-shadowing or detached shadows. |
 
-The default angles preserve the original key position at `(-7, 15, 13)`.
+Key and fill colours must be integers from `0` to `0xffffff`. The default angles preserve the original key position at `(-7, 15, 13)`.
 
 ```vue
 <vx-lighting :key-intensity="4" :fill-intensity="1.5" shadow-quality="high" />
@@ -93,8 +89,7 @@ Scene and connector declarations accept both kebab-case and camelCase multi-word
 props (`fade-start` / `fadeStart`, `stroke-width` / `strokeWidth`). Use one spelling
 per prop in a render. Omitting a binding or passing `null`/`undefined` restores the
 scene default or connector inheritance; required endpoint/port fields must still
-be supplied. Numeric props accept finite numbers and nonempty numeric strings,
-not booleans, arrays, or objects. Boolean props accept booleans, `"true"`, `"false"`,
+be supplied. Bind numeric values as numbers. Many top-level scalars also accept finite numeric strings. Bind composer effect options with `:` to preserve their types. Boolean props accept booleans, `"true"`, `"false"`,
 or an empty presence attribute. Unknown declaration props are errors.
 
 ### Containers
@@ -256,7 +251,7 @@ Edge hits include `handle: { scope, key }`. Port declarations are invisible and 
 
 Sources are `connectors.empty()`, `edge()`, `edges()`, `bus()`, and `buses()`. Every source supports immutable fluent
 `.profile()`, `.route()`, `.bundle()`, `.stroke()`, `.marker()`, `.flow()`, `.geometry()`, `.visible()`, `.named()`,
-`.join()`, `.overlay()`, and `.pipe()` operators; matching functional operators are available on `connectors`.
+`.join()`, `.overlay()`, and `.pipe()` operators. Use `.overlay()` on a source. The other operators also have functional forms on `connectors`.
 
 `route()` accepts `strategy`, `surface`, `fromPort`, `toPort`, `clearance`, `elevation`, `lane`, `waypoints`, and
 `obstacles`. Endpoints accept node IDs, `{ node, port }`, world positions, and positions local to a named node. Built-in
@@ -300,6 +295,10 @@ an `Element3d`. Pointer handlers receive `(ConnectorHit, MouseEvent)` and activa
 />
 ```
 
+When supplying `encoding`, implement both `transform(item, index)` and `color(item, index)`.
+Return a Three.js `Matrix4` from `transform`. For a monochrome batch, set `color: () => 0xffffff`.
+The colour multiplies the shared material. Optional callbacks are `visible` and `effects`.
+
 `anchor` is `base`, `center`, or `origin`. See [Large scenes](/guide/large-scenes) for encoding and current limitations.
 
 ### Procedural geometry
@@ -342,8 +341,8 @@ Every `GeometrySource` supports immutable fluent composition through `.transform
 `paused` stops only this particle system and `time-scale` scales its clock.
 `interactive` defaults to `false`; enable it only when individual particle/node pointer events are useful.
 
-Every source supports `.appearance()`, `.motion()`, `.simulate()`, `.named()`, `.join()`, and `.pipe()`, with matching
-functional operators on `particles`. The built-in `cpu` backend renders soft point batches and supports basic forces;
+Every source supports `.appearance()`, `.motion()`, `.simulate()`, `.named()`, `.join()`, and `.pipe()`.
+Use `.pipe()` on a source. The other operators also have functional forms on `particles`. The built-in `cpu` backend renders soft point batches and supports basic forces;
 custom GPU/FBO execution is available through `registerParticleBackend()`. See
 [Data-driven particles](/guide/particles).
 
@@ -441,13 +440,14 @@ fields and alpha maps are not supported on thin lines. Selected/disabled variant
 
 ## Events
 
-Built-in interactive nodes support `click`, `dblclick`, `pointerenter`, and `pointerleave`.
+Built-in interactive spatial nodes support `click`, `dblclick`, `pointerenter`, and `pointerleave`. This excerpt narrows the public event to fields safe to consume directly.
 
 ```ts
 interface VxMouseEvent extends MouseEvent {
   vxNode: Node
-  vxPosition: unknown
+  vxPosition: unknown // Narrow this untyped runtime value before use.
   vxInstance?: InstanceHit<unknown> | GeometryHit<unknown> | ParticleHit<unknown>
+  vxConnector?: ConnectorHit
 }
 ```
 
@@ -455,20 +455,13 @@ Click and double-click bubble through the logical node tree. Pointer enter and l
 
 ## Public exports
 
-The package exports:
+Use named imports from `@vuetrex/vuetrex`. The lightweight `@vuetrex/vuetrex/compiler` entry
+exports `builtinElementTags`, `isVuetrexElement` and `createElementConfig`.
 
-- `Vuetrex`, `VxStage`, `VxSettings`, `VxFogSettings`, `VxDiagnosticsSettings`, `VxMouseEvent`, and camera/animation option types
-- Material and hover types
-- `DisplayWall`, `InstanceNode`, `Panel`, `Spacer`, `Node`, and `Base`
-- Connector port, route, lane, and bus option types
-- `registerElement()` and custom element registry types
-- Instance geometry, encoding, key, anchor, item, and hit types
-- The complete [composition API](/api/composition)
-- `geo`, `defineGeometry()`, `defineGeometryOutputs()`, parameter and point-domain helpers, `GeometryNode`, graph
-  inspection functions, and the procedural geometry source, output, material-channel, semantic, diagnostic, and
-  operator option types
-- `particles`, `defineParticles()`, `defineParticleOutputs()`, `ParticleNode`, particle graph/field types, and the
-  custom backend registration API
+For an exact inventory use the [generated manifest](/api.json).
+Check the runtime exports before importing a constructor or function.
+Import types such as `VxStage` and `Placement` with `import type`.
+The [agent guide](/agents) explains how to check a consumer against the installed version.
 
 ## Fixed-shape extension API
 

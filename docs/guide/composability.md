@@ -6,27 +6,23 @@ outline: deep
 
 # Composition recipes
 
+The blue unit at the front is a cache. Follow its two copper links, then press **Stop cache**.
+Watch the remaining services close the gap. Press **Start cache** to bring it back.
+
+<LiveExample name="CompositionScene" title="Checkout services · a ring built from a snapshot" />
+
 ## The problem: the template starts deciding everything
 
-Suppose a health stream contains services, pods, metrics, and links. One view should compare deployments in a row.
-Another should place them around a topology ring. During an incident, stopped services should disappear and unhealthy
-ones should become more prominent.
+A [layout](/guide/layouts) answers where to put the equipment. Stopping the cache raises
+a second question. What should happen to the gateway’s lookup and the cache’s link to the catalog?
 
-All of that can be written with computed values and `v-if`, but eventually four different decisions become tangled:
-
-- Which records belong in this view?
-- What summary should each visible item represent?
-- Where should those items go?
-- What node IDs, links, and labels should Vue receive?
-
-A **representation recipe** puts those decisions in one small data transformation. It does not render Vue components or
-create Three.js objects.
-
-![A service health scene composed from data](/composability-health-lab.png)
+A **composition recipe** turns a data snapshot into a scene plan. This one keeps running services and links with two visible endpoints. It adds up each
+service’s pod readings, arranges the survivors in a ring and gives Vue the new positions.
+Five services and five links become four services and three links.
 
 ## Do not begin with a recipe
 
-For a small scene, this is enough:
+For a small scene, a computed list and a loop may be enough.
 
 ```vue
 <vx-row>
@@ -43,20 +39,14 @@ Add a recipe when the selection and spatial rules need to be reused, tested, gen
 
 ## Read the recipe as four questions
 
-```text
-stream snapshot
-      |
-      v
-  select      What belongs in this view?
-      |
-  aggregate   What does each visible item mean?
-      |
-  arrange     Where does each item belong?
-      |
-  emit        What semantic scene records should Vue receive?
-```
+| Step | Question | Example |
+| --- | --- | --- |
+| `select` | What belongs in this view? | Running services |
+| `aggregate` | What does each visible item mean? | Total requests across pods |
+| `arrange` | Where does each item belong? | A place in a row or ring |
+| `emit` | Which records should Vue receive? | Nodes, links and labels |
 
-The formal interface follows that reading:
+Each step has a matching method on the recipe.
 
 ```ts
 interface RepresentationRecipe<T, Selected, Aggregated, Emitted> {
@@ -70,163 +60,41 @@ interface RepresentationRecipe<T, Selected, Aggregated, Emitted> {
 
 ## Build one recipe
 
-Start with a snapshot that contains services and their links:
+Each meter tops out at 100 requests per second. The two cache pods handle 40 and 26
+requests per second, so four of the six bars light up.
 
-```ts
-interface Service {
-  id: string
-  status: 'healthy' | 'degraded' | 'stopped'
-  pods: Array<{ id: string; requests: number; latencyMs: number }>
-}
+<<< ../examples/src/serviceRecipe.ts#snapshot{ts}
 
-interface SystemSnapshot {
-  services: Service[]
-  links: Array<{ id: string; from: string; to: string }>
-}
+### Keep links with two visible endpoints
 
-interface ServiceSummary extends Service {
-  requestRate: number
-  maxLatency: number
-}
+Look at `select` first. Removing just the cache would leave two links pointing to a missing
+node. The set of visible IDs lets the recipe check both ends before it calculates placements.
 
-interface PreparedSnapshot {
-  services: ServiceSummary[]
-  links: SystemSnapshot['links']
-}
-```
+<<< ../examples/src/serviceRecipe.ts#recipe{ts}
 
-Now answer the four questions:
+### Recompute the plan
 
-```ts
-import {
-  aggregate,
-  compose,
-  connect,
-  encode,
-  filter,
-  label,
-  ring,
-  type RepresentationRecipe,
-} from '@vuetrex/vuetrex'
+The button changes one boolean, `running`. The `links` array lists all five connections, including the two for the cache. Vue updates the snapshot and calls `compose()` again.
+You can test the returned nodes, connections and labels without a renderer.
 
-export const serviceRecipe = {
-  select(snapshot) {
-    const services = filter(
-      snapshot.services,
-      service => service.status !== 'stopped',
-    )
-    const visibleIds = new Set(services.map(service => service.id))
-    const links = snapshot.links.filter(link =>
-      visibleIds.has(link.from) && visibleIds.has(link.to),
-    )
-    return { services, links }
-  },
-
-  aggregate(snapshot) {
-    return {
-      ...snapshot,
-      services: snapshot.services.map(service => ({
-        ...service,
-        requestRate: aggregate(
-          service.pods,
-          (sum, pod) => sum + pod.requests,
-          0,
-        ),
-        maxLatency: aggregate(
-          service.pods,
-          (maximum, pod) => Math.max(maximum, pod.latencyMs),
-          0,
-        ),
-      })),
-    }
-  },
-
-  arrange(snapshot, context) {
-    return ring(snapshot.services, context, {
-      radius: 3,
-      startAngle: -Math.PI / 2,
-      faceCenter: true,
-    })
-  },
-
-  emit(snapshot, placements) {
-    let fragment = encode(snapshot.services, placements, {
-      id: service => service.id,
-      representation: 'architecture/service',
-      props: service => ({ status: service.status }),
-    })
-    fragment = connect(fragment, snapshot.links)
-    return label(fragment, node => node.data.id)
-  },
-
-  capabilities: [
-    { type: 'select', target: 'node' },
-    { type: 'focus', target: 'node' },
-    { type: 'restart', target: 'node' },
-  ],
-} satisfies RepresentationRecipe<
-  SystemSnapshot,
-  SystemSnapshot,
-  PreparedSnapshot,
-  ServiceSummary
->
-```
-
-Execute it from a computed value:
-
-```ts
-import { connectors, particles } from '@vuetrex/vuetrex'
-
-const scene = computed(() => compose(serviceRecipe, snapshot.value, {
-  time: timeline.value,
-  selectedId: selectedId.value,
-}))
-
-const connectorGraph = computed(() => connectors
-  .edges(scene.value.fragment.connections, {
-    keyBy: ({ item: connection }) => connection.id,
-    from: ({ item }) => item.from,
-    to: ({ item }) => item.to,
-  })
-  .route({ strategy: 'direct' })
-  .flow(route => particles
-    .path(route.points, { key: route.key, item: route.item })
-    .motion({ speed: 0.6 })))
-```
-
-`compose()` returns plain data. There are no meshes or component instances in the result, so it can be unit tested or
-inspected without WebGL.
+<<< ../examples/src/CompositionScene.vue#plan{ts}
 
 ## Let Vue realize the plan
 
-```vue
-<vx-group name="services" id="services">
-  <vx-group
-    v-for="node in scene.fragment.nodes"
-    :key="node.id"
-    :name="node.id" :id="node.id"
-    :placement="node.placement"
-  >
-    <ServiceNode :service="node.data" />
-  </vx-group>
+The parent chooses the color and shape of each cable. The recipe only needs to know
+which services connect. To put requests in motion, [add particles to the same routes](/guide/particles).
 
-  <vx-connectors :graph="connectorGraph" />
-</vx-group>
-```
+<<< ../examples/src/CompositionScene.vue#routes{ts}
 
-One host reconciles the complete keyed connection collection; it does not create a layout child or semantic scene node
-per relation.
+Each `Equipment` component passes its ID and placement to its root stack. One
+`vx-connectors` host draws all the links. Keeping the service ID as the Vue key lets
+a meter move around the ring while retaining the same reading.
 
-This division is the important part:
+<<< ../examples/src/CompositionScene.vue#equipment{vue}
 
-| Layer | Responsibility |
-|---|---|
-| Recipe | Select, summarize, arrange, and describe semantic records |
-| Vue component | Decide what one service looks like |
-| Vuetrex | Synchronize the logical tree with Three.js |
-
-Changing the ring to a sphere does not change `ServiceNode`. Redesigning `ServiceNode` does not change stream
-aggregation.
+Open **Show complete source** and save `CompositionScene.vue` as `src/App.vue` in a
+[configured project](/guide/). Put `Equipment.vue` and `serviceRecipe.ts` beside it.
+Try changing the ring radius in `arrange`. The devices move and the links follow.
 
 ## A placement moves a whole subtree
 
@@ -249,11 +117,9 @@ the parent's local coordinate space. Its descendants can still contain normal ro
 
 ## Make arrangement respond to context
 
-The same service component can support several questions:
+To add another view, replace the recipe’s `arrange` method and import `row` and `timeline` alongside `ring`.
 
 ```ts
-import { ring, row, timeline } from '@vuetrex/vuetrex'
-
 arrange(snapshot, context) {
   switch (context.parameters?.pattern) {
     case 'comparison':
@@ -266,13 +132,13 @@ arrange(snapshot, context) {
 }
 ```
 
-Context is deliberately small: `time`, `selectedId`, an optional local `origin`, and application-defined `parameters`.
-It carries view state without coupling an operator to a store or component instance.
+Pass `{ parameters: { pattern: 'comparison' } }` as the third argument to `compose()` to
+see a row. The context also accepts `time`, `selectedId` and a local `origin`.
 
 ## Reuse familiar reducers
 
 `aggregate()` follows `Array.reduce`: it accepts items, a reducer, and an initial value. Existing domain reducers fit
-naturally here.
+naturally here. For richer pod records with latency and deployment fields, try the following reducers.
 
 ```ts
 const worstLatency = aggregate(

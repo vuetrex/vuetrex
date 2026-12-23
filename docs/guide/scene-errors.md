@@ -20,8 +20,9 @@ function onSceneError(error: VxSceneError) {
 </script>
 
 <template>
-  <Vuetrex @scene-error="onSceneError">
+  <Vuetrex height="320px" @scene-error="onSceneError">
     <vx-floor :fade-start="10" :fade-end="20" />
+    <vx-box :height="2" />
   </Vuetrex>
 </template>
 ```

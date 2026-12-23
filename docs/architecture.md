@@ -30,7 +30,7 @@ Base / Node tree          ← logical, reactive (Vue refs/computed)
     │ syncWithThree() + watchEffect
     ▼
 Three.js scene            ← visual, imperative
-    │ gsap ticker (25 fps)
+    │ GSAP ticker (25 fps per scene, host ticker unchanged)
     ▼
 WebGL canvas
 ```

@@ -561,6 +561,24 @@ describe('route network realization', () => {
         h.dispose()
     })
 
+    it('keeps the default shaft visible edge-on without widening it in plan', () => {
+        const h = harness()
+        try {
+            const graph = connectors.edge({ position: [0, 1, 0] }, { position: [4, 1, 0] }, { key: 'thin' })
+                .route({ strategy: 'direct' })
+            h.controller.reconcile('owner', compileConnectors(graph))
+            const mesh = h.scene.getObjectByName('vx-connector-owner-thin') as THREE.Mesh
+            mesh.updateMatrixWorld(true)
+            const hits = (dy: number) => new THREE.Raycaster(
+                new THREE.Vector3(2, 1 + dy, 1), new THREE.Vector3(0, 0, -1),
+            ).intersectObject(mesh)
+            expect(hits(0.002)).not.toHaveLength(0)
+            expect(hits(0.008)).toHaveLength(0)
+            const outside = new THREE.Raycaster(new THREE.Vector3(2, 2, 0.008), new THREE.Vector3(0, -1, 0))
+            expect(outside.intersectObject(mesh)).toHaveLength(0)
+        } finally { h.dispose() }
+    })
+
     it('omits the shaft on a route shorter than its arrow and leaves unmarked ends intact', () => {
         const h = harness()
         const graph = connectors.edge({ position: [0, 1, 0] }, { position: [0.05, 1, 0] }, { key: 'short' })
@@ -571,7 +589,7 @@ describe('route network realization', () => {
         h.controller.reconcile('owner', compileConnectors(graph.stroke({ width: 0.1, markerEnd: false })))
         const plain = h.scene.getObjectByName('vx-connector-owner-short') as THREE.Mesh
         const positions = plain.geometry.getAttribute('position')
-        expect(positions.count).toBe(6)
+        expect(positions.count).toBe(12)
         expect(Math.max(...Array.from({ length: positions.count }, (_, i) => positions.getX(i)))).toBeCloseTo(0.05)
         h.dispose()
     })

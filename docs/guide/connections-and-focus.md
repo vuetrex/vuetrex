@@ -5,24 +5,19 @@ description: Keep links, interaction, and camera framing tied to semantic IDs.
 
 # Connections and focus
 
-<script setup>
-import ConnectorTemplatesScene from '../examples/src/ConnectorTemplatesScene.vue'
-import connectorTemplatesSource from '../examples/src/ConnectorTemplatesScene.vue?raw'
-import cafeSource from '../examples/src/Cafe3D.vue?raw'
-import ConnectorStrategiesScene from '../examples/src/ConnectorStrategiesScene.vue'
-import connectorStrategiesSource from '../examples/src/ConnectorStrategiesScene.vue?raw'
-import ConnectorPortsScene from '../examples/src/ConnectorPortsScene.vue'
-import connectorPortsSource from '../examples/src/ConnectorPortsScene.vue?raw'
-import ConnectorNetworksScene from '../examples/src/ConnectorNetworksScene.vue'
-import connectorNetworksSource from '../examples/src/ConnectorNetworksScene.vue?raw'
-import ConnectorFocusScene from '../examples/src/ConnectorFocusScene.vue'
-import connectorFocusSource from '../examples/src/ConnectorFocusScene.vue?raw'
-</script>
+<span id="the-problem-geometry-is-visible-but-not-explainable"></span>
 
-## The problem: geometry is visible but not explainable
+Follow the same endpoints through different route styles. Then [place a port](#try-named-and-normalized-ports),
+[wire a reusable component](#publish-ports-from-a-reusable-component), [share a trunk](#see-shared-route-structure)
+or [focus a connection](#pick-a-route-and-focus-its-endpoints).
 
-A useful operational view must answer two questions quickly: “what is this connected to?” and “can I inspect this
-specific thing?” Vuetrex uses semantic node IDs as stable addresses for both.
+## Compare route strategies
+
+Read the rows from back to front. They use direct, orthogonal, Bézier and spline routes.
+Move **Elevation** and compare which paths bend. The direct link stays level because its
+elevation is fixed at zero. The other three read the slider's `rise` ref in `.route()`.
+
+<LiveExample name="ConnectorStrategiesScene" title="Edges · direct, orthogonal, Bezier, and spline" />
 
 ## Give nodes domain IDs
 
@@ -37,7 +32,22 @@ human-readable.
 
 ## Choose where to declare a relationship
 
-All three forms use the same compiler, routes, and appearance backends:
+For one relationship, put a `vx-edge` inside its source. Put this row in the
+[configured scene](/guide/#render-one-object), in place of the box.
+
+```vue
+<vx-row :gap="1.4">
+  <vx-box id="gateway">
+    <vx-edge key="request" to="orders" />
+  </vx-box>
+  <vx-box id="orders" />
+</vx-row>
+```
+
+The edge inherits `gateway` from its parent. The router resolves `orders` after layout.
+Increase the row gap to see the path stretch. If no stroke appears, check for a missing ID or duplicate edge key.
+
+All three forms share the same compiler, routes and appearance backends.
 
 | Form | Best for | Public edge handle |
 | --- | --- | --- |
@@ -92,7 +102,7 @@ children. Fixed meshes, `vx-geometry`, and `vx-instances` accept declarations bu
 
 ```vue
 <script setup lang="ts">
-import { connectors } from '@vuetrex/vuetrex'
+import { Vuetrex, connectors } from '@vuetrex/vuetrex'
 
 const dependencies = connectors
   .edge('gateway', 'orders', { key: 'gateway-orders' })
@@ -101,7 +111,13 @@ const dependencies = connectors
 </script>
 
 <template>
-  <vx-connectors :graph="dependencies" />
+  <Vuetrex height="320px">
+    <vx-row :gap="1.4">
+      <vx-box id="gateway" />
+      <vx-box id="orders" />
+    </vx-row>
+    <vx-connectors :graph="dependencies" />
+  </Vuetrex>
 </template>
 ```
 
@@ -112,16 +128,7 @@ Its position in the template has no spatial meaning, and endpoints may appear be
 Functional and fluent forms are equivalent: `connectors.stroke(connectors.route(source, route), style)` builds the
 same graph as `source.route(route).stroke(style)`. The same source can be reused by several immutable parents.
 
-### Compare route strategies
-
-These are four independent edges built from one keyed collection. Their route strategy is selected from each data
-item; the stroke colour comes from that same item.
-
-<ClientOnly>
-  <ExampleTabs title="Edges · direct, orthogonal, Bezier, and spline" :source="connectorStrategiesSource">
-    <ConnectorStrategiesScene />
-  </ExampleTabs>
-</ClientOnly>
+### Choose a path
 
 `direct` is the shortest route. `orthogonal` produces axis-aligned runs and can avoid stage-node obstacles.
 With the default automatic lanes, orthogonal edges across all `<vx-connectors>` hosts in a scene are planned together: automatic attachment
@@ -139,9 +146,9 @@ controls. `manual` is available when the application supplies every intermediate
 Set `connectorLaneSpacing` once on the scene to control automatic lanes:
 
 ```vue
-<vuetrex :settings="{ connectorLaneSpacing: 0 }">
+<Vuetrex :settings="{ connectorLaneSpacing: 0 }">
   <!-- Your nodes and vx-connectors -->
-</vuetrex>
+</Vuetrex>
 ```
 
 `0` collapses automatic attachment lanes to face centers and allows overlapping corridor strokes, including return
@@ -193,14 +200,10 @@ connectors.edge(
 
 ### Try named and normalized ports
 
-The buttons below rebuild one immutable graph with different endpoint descriptions. Notice that the dot and arrow move
-to the selected surfaces; no coordinates need to be recalculated when the boxes move.
+The buttons rebuild one immutable graph with different endpoint descriptions. Notice that the dot and
+arrow move to the selected surfaces. The router calculates new coordinates when the devices move.
 
-<ClientOnly>
-  <ExampleTabs title="Ports · named surfaces and exact bounds positions" :source="connectorPortsSource">
-    <ConnectorPortsScene />
-  </ExampleTabs>
-</ClientOnly>
+<LiveExample name="ConnectorPortsScene" title="Ports · named surfaces and exact bounds positions" />
 
 Named ports choose the centre of a bounds face and provide its outward normal. Normalized ports use `0` for the
 minimum bound, `1` for the maximum, and `0.5` for the centre on each axis. For example,
@@ -214,20 +217,17 @@ and automatic lanes are centered by stable peer key.
 
 ## Publish ports from a reusable component
 
-A Vue component is not an endpoint. Its documented spatial root owns the ID and ports. The cafe below publishes six
-semantic ports, calculated from the same width and depth props as its geometry. Its `#ports` and `#connections` slots
-render directly under that root. Rotate or resize it to see the ports follow the model.
+Rotate the café and widen its storefront. Follow the copper internet cable to the router
+and the blue water pipe to the pump. The gold route ends at the delivery port.
 
-<ClientOnly>
-  <ExampleTabs title="Component ports · rotate and resize a cafe" :source="connectorTemplatesSource">
-    <ConnectorTemplatesScene />
-  </ExampleTabs>
-</ClientOnly>
+The root stack in `Cafe3D.vue` owns the ID and six built-in ports. It computes port positions from
+the same width and depth as the storefront. The parent adds the delivery port in `#ports` and
+the internet edge in `#connections`. Both slots render directly under the stack.
 
-<details>
-<summary>Cafe3D · component author contract</summary>
-<pre><code>{{ cafeSource }}</code></pre>
-</details>
+<LiveExample name="ConnectorTemplatesScene" title="Component ports · rotate and resize a cafe" />
+
+Save `Cafe3D.vue` beside the parent component when copying the scene.
+The café sign is a [display wall](/guide/display-walls) with a small Canvas 2D paint function.
 
 Two coordinate forms are available:
 
@@ -339,7 +339,8 @@ record fields. Removing a prop restores inherited values. Color and width change
 
 ```vue
 <script setup lang="ts">
-import { Vuetrex, defineVxStyleSheet } from '@vuetrex/vuetrex'
+import { Vuetrex, connectors, defineVxStyleSheet } from '@vuetrex/vuetrex'
+const dependencyGraph = connectors.edge('gateway', 'orders')
 const styles = defineVxStyleSheet({
   common: { connectors: { primary: {
     routeStrategy: 'orthogonal', clearance: 0.3,
@@ -350,7 +351,10 @@ const styles = defineVxStyleSheet({
 </script>
 <template>
   <Vuetrex :sheets="[styles]" scheme="dark">
-    <!-- endpoint nodes -->
+    <vx-row :gap="1.4">
+      <vx-box id="gateway" />
+      <vx-box id="orders" />
+    </vx-row>
     <vx-connectors scope="links" :graph="dependencyGraph" appearance="primary" />
   </Vuetrex>
 </template>
@@ -361,6 +365,8 @@ common/light/dark stylesheet layers. `class` and CSS selectors cannot style a Th
 flow and geometry factories in TypeScript; per-record graph fields take precedence over template defaults.
 
 ## Layer strokes, geometry, and particle flow
+
+[Run the particle example](/guide/particles) to see a full scene with animated requests.
 
 Appearance operators have stable keys. A route can have a broad under-stroke, a dashed foreground, custom geometry, and
 particles without calculating its path again:
@@ -383,7 +389,7 @@ const traffic = connectors
   .geometry(route => geo.line({ points: route.points, thickness: 0.006 }))
 ```
 
-`flow()` returns a normal `ParticleSource` and uses the registered particle backend. `marker()` and `geometry()`
+The callback passed to `.flow()` returns a `ParticleSource`. The resulting connector graph uses the registered particle backend. `marker()` and `geometry()`
 consume normal `GeometrySource` values and share the stage geometry prototype pool. Adding a marker, geometry, or flow
 does not remove the default keyed `shaft`; customize that layer with `.stroke({ key: 'shaft', ... })`.
 
@@ -402,19 +408,15 @@ const bundled = connectors
 ```
 
 A bus resolves into keyed source, trunk, and branch runs, junctions, and one ordered traversal per target. `bundle()`
-groups the members' actual route networks and preserves their member keys. It does not claim to be a highway router;
-a future highway strategy needs independent routing acceptance tests.
+groups the members' actual route networks and preserves their member keys.
 
 ### See shared route structure
 
-This scene combines a bus from the gateway to three APIs with a bundle from orders to two workers. The bus shares
-source and trunk runs before branching; the purple bundle groups related independent edges under one semantic key.
+Trace the teal bus from the gateway to three APIs. Clear **Bus traffic** to see the shared trunk,
+then toggle **Worker bundle**. The copper routes from the blue orders device to its workers
+share one bundle key. The device layout stays the same.
 
-<ClientOnly>
-  <ExampleTabs title="Networks · bus branches, bundle membership, and shared flow" :source="connectorNetworksSource">
-    <ConnectorNetworksScene />
-  </ExampleTabs>
-</ClientOnly>
+<LiveExample name="ConnectorNetworksScene" title="Networks · bus branches, bundle membership, and shared flow" />
 
 The particle factory runs once per terminal traversal here, so every bus destination receives a complete source-to-
 target flow. Use `{ scope: 'network' }` when a factory should instead see all runs and junctions at once.
@@ -457,19 +459,19 @@ Keep editable relationships in reactive application data and update that data to
 
 ### Pick a route and focus its endpoints
 
-Click a broad connector to see its key and the clicked percentage along the route. Click a box to focus its measured
-world bounds, then use **Overview** to return to the whole scene.
+Click a connector to inspect its key and position along the route. Choose a device from
+the menu or click it to focus its measured bounds. Press **Overview** to see the whole scene again.
 
-<ClientOnly>
-  <ExampleTabs title="Interaction · connector hits and camera focus" :source="connectorFocusSource">
-    <ConnectorFocusScene />
-  </ExampleTabs>
-</ClientOnly>
+<LiveExample name="ConnectorFocusScene" title="Interaction · connector hits and camera focus" />
 
 ## Focus measured content, not guessed coordinates
 
 ```vue
 <script setup lang="ts">
+import { ref } from 'vue'
+import { Vuetrex } from '@vuetrex/vuetrex'
+
+const services = [{ id: 'gateway' }, { id: 'orders' }]
 const camera = ref('scene')
 
 function inspect(id: string) {
@@ -480,12 +482,8 @@ function inspect(id: string) {
 <template>
   <Vuetrex :camera="camera">
     <vx-row>
-      <ServiceNode
-        v-for="service in services"
-        :key="service.id"
-        :service="service"
-        @click="inspect(service.id)"
-      />
+      <vx-box v-for="service in services" :key="service.id"
+        :id="service.id" :text="service.id" @click="inspect(service.id)" />
     </vx-row>
   </Vuetrex>
 </template>
@@ -501,7 +499,7 @@ not need breakpoint-specific scene scales.
 
 ```vue
 <script setup lang="ts">
-import type { VxStage } from '@vuetrex/vuetrex'
+import { Vuetrex, type VxStage } from '@vuetrex/vuetrex'
 
 function onReady(stage: VxStage) {
   stage.fitToContent({ padding: 1, duration: 0.35 })
@@ -509,8 +507,8 @@ function onReady(stage: VxStage) {
 </script>
 
 <template>
-  <Vuetrex @ready="onReady">
-    <!-- scene -->
+  <Vuetrex height="340px" @ready="onReady">
+    <vx-box :height="1.2" />
   </Vuetrex>
 </template>
 ```
